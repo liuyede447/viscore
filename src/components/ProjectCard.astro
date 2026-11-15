@@ -9,13 +9,14 @@ import Status from './Status.astro'
 import { DOMAIN_LABEL } from '@/config/site'
 import type { Work } from '@/lib/content'
 
-type Props = { work: Work; variant?: 'brief' | 'full'; index?: number }
+type Props = { work: Work; variant?: 'brief' | 'slide' | 'full'; index?: number }
 const { work, variant = 'brief', index } = Astro.props
 const d = work.data
-const brief = variant === 'brief'
-const contributions = brief ? d.contributions.slice(0, 3) : d.contributions
+const brief = variant !== 'full'
+const slide = variant === 'slide'
+const contributions = brief ? d.contributions.slice(0, slide ? 2 : 3) : d.contributions
 const outcome = brief ? d.outcome.slice(0, 2) : d.outcome
-const stack = brief ? d.stack.slice(0, 8) : d.stack
+const stack = brief ? d.stack.slice(0, slide ? 6 : 8) : d.stack
 const more = brief ? d.contributions.length - contributions.length : 0
 const href = `/works/${work.id}`
 const Tag = brief ? 'a' : 'div'
@@ -266,5 +267,16 @@ const Tag = brief ? 'a' : 'div'
       align-items: baseline;
       gap: 8px;
     }
+  }
+  .pc-slide .pc-row {
+    grid-template-columns: 84px 1fr;
+    padding: 9px 0;
+  }
+  .pc-slide dd {
+    font-size: 0.86rem;
+    line-height: 1.62;
+  }
+  .pc-slide .pc-inner {
+    gap: 14px;
   }
 </style>

@@ -7,6 +7,7 @@ import CapabilityMap from '@/components/CapabilityMap.astro'
 import { getNotes, getWorks, formatDate } from '@/lib/content'
 import { RESEARCH } from '@/data/research'
 import { SITE } from '@/config/site'
+import '@/styles/stage.css'
 import { visibleTimeline } from '@/data/timeline'
 
 const works = await getWorks()
@@ -30,7 +31,11 @@ const dots = Array.from({ length: 16 }, (_, n) => {
 ---
 
 <Base>
-  <section class="hero graticule">
+  <Avatar client:load variant="stage" />
+  <div class="stage-scrim" aria-hidden="true"></div>
+  <div class="stage-grain" aria-hidden="true"></div>
+  <div class="stage-content">
+  <section class="hero graticule" data-shot="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="label"><b>VISCORE</b> · ENGINEERING PORTFOLIO</p>
@@ -54,8 +59,8 @@ const dots = Array.from({ length: 16 }, (_, n) => {
           <a class="btn" href={SITE.resume} download>简历 PDF ↓</a>
         </div>
       </div>
-      <div class="hero-figure">
-        <Avatar client:visible variant="hero" />
+      <div class="hero-figure" aria-hidden="true">
+        <p class="stage-tag mono">person · 刘烨德 <span>移动鼠标，他会看过来</span></p>
       </div>
     </div>
     <div class="wrap hero-strip">
@@ -63,7 +68,7 @@ const dots = Array.from({ length: 16 }, (_, n) => {
     </div>
   </section>
 
-  <section class="section wrap" id="capabilities">
+  <section class="section wrap" id="capabilities" data-shot="close">
     <div class="section-head">
       <h2>能力地图 <span class="h-en" lang="en">Capabilities</span></h2>
       <a class="more" href="/works">浏览全部 {works.length} 项</a>
@@ -71,7 +76,7 @@ const dots = Array.from({ length: 16 }, (_, n) => {
     <CapabilityMap />
   </section>
 
-  <section class="section honors-band" aria-labelledby="hon-h">
+  <section class="section honors-band" aria-labelledby="hon-h" data-shot="side">
     <div class="wrap">
       <div class="section-head">
         <h2 id="hon-h">竞赛与荣誉 <span class="h-en" lang="en">Honors</span></h2>
@@ -89,20 +94,35 @@ const dots = Array.from({ length: 16 }, (_, n) => {
     </div>
   </section>
 
-  <section class="section" id="projects">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>代表项目 <span class="h-en" lang="en">Selected Projects</span></h2>
-        <a class="more" href="/works">全部 {works.length} 个项目</a>
+  <section class="gallery" id="projects" data-shot="low" aria-labelledby="proj-h">
+    <div class="g-sticky">
+      <div class="wrap g-head">
+        <div class="section-head">
+          <h2 id="proj-h">代表项目 <span class="h-en" lang="en">Selected Projects</span></h2>
+          <a class="more" href="/works">全部 {works.length} 个项目</a>
+        </div>
+        <p class="sec-intro">做什么、解决的问题、我的工作、技术栈、结果。向下滚动横向浏览，点卡片看完整复盘。</p>
       </div>
-      <p class="sec-intro">按简历的写法：做什么、解决的问题、我的工作、技术栈、结果。点卡片看完整复盘。</p>
-      <ol class="cards">
-        {featured.map((w, i) => <li><ProjectCard work={w} index={i} /></li>)}
-      </ol>
+      <div class="g-viewport">
+        <ol class="g-track">
+          {featured.map((w, i) => <li><ProjectCard work={w} index={i} variant="slide" /></li>)}
+          <li class="g-end">
+            <a href="/works">
+              <span class="mono">{String(works.length).padStart(2, '0')}</span>
+              <b>查看全部项目</b>
+              <span lang="en">All projects →</span>
+            </a>
+          </li>
+        </ol>
+      </div>
+      <div class="wrap g-foot" aria-hidden="true">
+        <span class="g-bar"><i></i></span>
+        <span class="mono g-count">01 / {String(featured.length).padStart(2, '0')}</span>
+      </div>
     </div>
   </section>
 
-  <section class="section research">
+  <section class="section research" data-shot="far">
     <div class="wrap">
       <div class="section-head">
         <h2>研究</h2>
@@ -171,7 +191,12 @@ const dots = Array.from({ length: 16 }, (_, n) => {
       </ul>
     </div>
   </section>
+  </div>
 </Base>
+
+<script>
+  import '@/scripts/gallery'
+</script>
 
 <style>
   .hero-sub-en {

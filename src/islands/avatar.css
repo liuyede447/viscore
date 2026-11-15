@@ -86,3 +86,43 @@
     opacity: 0.8;
   }
 }
+
+/* 舞台模式：整页固定在内容背后 */
+.avatar--stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  z-index: 0;
+  pointer-events: none;
+}
+.avatar--stage .avatar-canvas {
+  cursor: default;
+}
+.avatar--stage .avatar-poster {
+  left: auto;
+  right: 4vw;
+  width: min(46vw, 620px);
+  height: 88vh;
+  top: auto;
+  bottom: 0;
+}
+.avatar--stage[data-tier='hi'] .avatar-poster,
+.avatar--stage[data-tier='lo'] .avatar-poster {
+  opacity: 0.25;
+}
+.avatar--stage .avatar-loading {
+  left: auto;
+  right: 12vw;
+  transform: none;
+}
+@media (max-width: 860px) {
+  .avatar--stage .avatar-poster {
+    right: -8vw;
+    width: 80vw;
+    height: 70vh;
+    opacity: 0.5;
+  }
+}

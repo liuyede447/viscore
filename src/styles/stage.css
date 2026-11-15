@@ -1,0 +1,180 @@
+/* 首页舞台：固定 3D 人物 + 随滚动加深的遮罩 + 胶片颗粒 + 横向项目画廊 */
+
+.stage-content {
+  position: relative;
+  z-index: 1;
+}
+.stage-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* 左侧压暗给文字，右侧透出人物；越往下滚整体越暗 */
+  background: linear-gradient(
+    90deg,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 78%, transparent) 42%,
+    color-mix(in srgb, var(--bg) 25%, transparent) 100%
+  );
+  opacity: calc(0.3 + var(--stage-scroll, 0) * 0.62);
+}
+.stage-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+.stage-tag {
+  position: absolute;
+  right: 0;
+  bottom: -4%;
+  font-size: 0.68rem;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+.stage-tag span {
+  color: var(--accent);
+  margin-left: 8px;
+}
+
+/* 内容卡片改为半透明磨砂，人物从后面透出来 */
+.stage-content .cm,
+.stage-content .pc,
+.stage-content .honors li {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.stage-content .cmap,
+.stage-content .honors {
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+/* ---- 代表项目：吸顶横向画廊 ---- */
+.gallery {
+  position: relative;
+}
+.g-sticky {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding-block: 64px 32px;
+}
+.gallery[data-mode='h'] .g-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  grid-template-rows: auto 1fr auto;
+  padding-block: 84px 28px;
+  overflow: hidden;
+}
+.g-head .section-head {
+  margin-bottom: 12px;
+}
+.g-viewport {
+  min-height: 0;
+  min-width: 0;
+}
+.gallery[data-mode='h'] .g-viewport {
+  overflow: hidden;
+}
+.gallery[data-mode='h'] .g-viewport {
+  padding-left: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+}
+.g-track {
+  list-style: none;
+  margin: 0 auto;
+  max-width: var(--max);
+  padding: 0 var(--gutter);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  gap: 16px;
+}
+.gallery[data-mode='h'] .g-track {
+  display: flex;
+  max-width: none;
+  margin: 0;
+  align-items: stretch;
+  height: 100%;
+  gap: 20px;
+  padding: 0 8vw 0 0;
+  will-change: transform;
+}
+.g-track > li {
+  display: grid;
+  border: 1px solid var(--line);
+}
+.gallery[data-mode='h'] .g-track > li {
+  flex: 0 0 min(540px, 40vw);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.g-end a {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 10px;
+  height: 100%;
+  min-height: 200px;
+  padding: 32px;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--bg-raise) 85%, transparent);
+}
+.gallery[data-mode='h'] .g-track > li.g-end {
+  flex-basis: 280px;
+}
+.g-end .mono {
+  font-size: 3rem;
+  color: var(--accent);
+  line-height: 1;
+}
+.g-end b {
+  font-size: 1.2rem;
+}
+.g-end span[lang] {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+.g-end a:hover b {
+  color: var(--accent);
+}
+.g-foot {
+  display: none;
+}
+.gallery[data-mode='h'] .g-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.g-bar {
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+.g-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.g-count {
+  font-size: 0.74rem;
+  color: var(--ink-3);
+}
+
+/* 窄屏：文字压在人物上，遮罩整体加深保证可读 */
+@media (max-width: 860px) {
+  .stage-scrim {
+    background: var(--bg);
+    opacity: calc(0.5 + var(--stage-scroll, 0) * 0.4);
+  }
+  .stage-tag {
+    display: none;
+  }
+}

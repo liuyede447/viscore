@@ -364,6 +364,66 @@ function DetectionBox({ box, visible }: { box: THREE.Box3 | null; visible: boole
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* 舞台模式：整页固定画布，滚动在机位之间切换（参考 sen-3d-resume 的   */
+/* "滚动即运镜"，但机位由代码定义，不依赖模型里烘焙的相机动画）         */
+/* ------------------------------------------------------------------ */
+
+type Shot = { pos: [number, number, number]; look: [number, number, number]; fov: number }
+// 人物站在原点，身高约 1.17 m；look 偏离人物，使人物落在画面的一侧，给文字留位置
+const SHOTS: Record<string, Shot> = {
+  hero: { pos: [-0.42, 0.72, 2.6], look: [-0.5, 0.6, 0], fov: 30 },
+  close: { pos: [-0.2, 0.98, 1.05], look: [-0.36, 0.9, 0], fov: 32 },
+  side: { pos: [-2.1, 0.95, 2.3], look: [-0.55, 0.6, 0], fov: 30 },
+  low: { pos: [0.5, 0.28, 2.9], look: [0.62, 0.74, 0], fov: 34 },
+  far: { pos: [0, 1.5, 4.4], look: [0, 0.5, 0], fov: 28 },
+}
+type StageState = { from: string; to: string; t: number; px: number; py: number }
+
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+function StageRig({ stage, reduced }: { stage: React.RefObject<StageState>; reduced: boolean }) {
+  const { camera } = useThree()
+  const look = useRef(new THREE.Vector3(...SHOTS.hero.look))
+  const goalPos = useRef(new THREE.Vector3())
+  const goalLook = useRef(new THREE.Vector3())
+  const first = useRef(true)
+  useFrame((_, rawDt) => {
+    const st = stage.current
+    if (!st) return
+    const a = SHOTS[st.from] ?? SHOTS.hero
+    const b = SHOTS[st.to] ?? a
+    // 节点附近停留、节点之间快速过渡
+    const k = smooth(Math.min(1, Math.max(0, (st.t - 0.35) / 0.65)))
+    goalPos.current.set(...a.pos).lerp(new THREE.Vector3(...b.pos), k)
+    goalLook.current.set(...a.look).lerp(new THREE.Vector3(...b.look), k)
+    // 鼠标视差：绕注视点小幅偏移
+    goalPos.current.x += st.px * 0.12
+    goalPos.current.y += -st.py * 0.06
+    const cam = camera as THREE.PerspectiveCamera
+    const fov = a.fov + (b.fov - a.fov) * k
+    const dt = Math.min(rawDt, 0.05)
+    if (first.current || reduced) {
+      cam.position.copy(goalPos.current)
+      look.current.copy(goalLook.current)
+      first.current = false
+    } else {
+      cam.position.x = damp(cam.position.x, goalPos.current.x, 3.2, dt)
+      cam.position.y = damp(cam.position.y, goalPos.current.y, 3.2, dt)
+      cam.position.z = damp(cam.position.z, goalPos.current.z, 3.2, dt)
+      look.current.x = damp(look.current.x, goalLook.current.x, 3.2, dt)
+      look.current.y = damp(look.current.y, goalLook.current.y, 3.2, dt)
+      look.current.z = damp(look.current.z, goalLook.current.z, 3.2, dt)
+    }
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov = fov
+      cam.updateProjectionMatrix()
+    }
+    cam.lookAt(look.current)
+  })
+  return null
+}
+
 function CameraRig({ variant }: { variant: 'hero' | 'compact' }) {
   const { camera } = useThree()
   useEffect(() => {
@@ -425,7 +485,7 @@ class Boundary extends Component<{ onError: () => void; children: ReactNode }, {
 /* 对外组件                                                            */
 /* ================================================================== */
 
-type Props = { variant?: 'hero' | 'compact'; label?: string }
+type Props = { variant?: 'hero' | 'compact' | 'stage'; label?: string }
 
 export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3D 形象' }: Props) {
   const [tier, setTier] = useState<Tier | null>(null)
@@ -436,6 +496,8 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
   const [box, setBox] = useState<THREE.Box3 | null>(null)
   const input = useRef<Input>({ x: 0, y: 0, scroll: 0, moved: 0 })
   const host = useRef<HTMLDivElement>(null)
+  const stage = useRef<StageState>({ from: 'hero', to: 'hero', t: 0, px: 0, py: 0 })
+  const isStage = variant === 'stage'
   const reduced = useReducedMotion()
   const progress = useProgress((s) => s.progress)
   const onReady = useCallback(() => setReady(true), [])
@@ -449,13 +511,33 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
       const el = host.current
       if (!el) return
       const r = el.getBoundingClientRect()
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height * 0.18
+      // 舞台模式下人物在画面右侧，视线中心取人物头部大致所在的位置
+      const cx = isStage ? innerWidth * 0.66 : r.left + r.width / 2
+      const cy = isStage ? innerHeight * 0.32 : r.top + r.height * 0.18
       input.current.x = Math.max(-1, Math.min(1, (clientX - cx) / (innerWidth * 0.45)))
       input.current.y = Math.max(-1, Math.min(1, (clientY - cy) / (innerHeight * 0.55)))
       input.current.moved = performance.now() / 1000
     }
-    const onMove = (ev: PointerEvent) => aim(ev.clientX, ev.clientY)
+    const onMove = (ev: PointerEvent) => {
+      aim(ev.clientX, ev.clientY)
+      stage.current.px = (ev.clientX / innerWidth) * 2 - 1
+      stage.current.py = (ev.clientY / innerHeight) * 2 - 1
+    }
+    // 舞台模式：以视口 30% 高度为参考线，找当前所在的 [data-shot] 板块及到下一个板块的进度
+    const updateStage = () => {
+      const marks = [...document.querySelectorAll<HTMLElement>('[data-shot]')]
+      if (!marks.length) return
+      const line = innerHeight * 0.3
+      let i = 0
+      for (let j = 0; j < marks.length; j++) if (marks[j].getBoundingClientRect().top <= line) i = j
+      const cur = marks[i].getBoundingClientRect()
+      const next = marks[i + 1]
+      const t = next ? Math.min(1, Math.max(0, (line - cur.top) / Math.max(1, next.getBoundingClientRect().top - cur.top))) : 0
+      stage.current.from = marks[i].dataset.shot ?? 'hero'
+      stage.current.to = next?.dataset.shot ?? stage.current.from
+      stage.current.t = t
+      document.documentElement.style.setProperty('--stage-scroll', String(Math.min(1, scrollY / innerHeight)))
+    }
     // 键盘用户：人物看向当前获得焦点的元素
     const onFocus = (ev: FocusEvent) => {
       const el = ev.target as HTMLElement | null
@@ -464,6 +546,7 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
       aim(r.left + r.width / 2, r.top + r.height / 2)
     }
     const onScroll = () => {
+      if (isStage) return updateStage()
       const el = host.current
       if (!el) return
       const r = el.getBoundingClientRect()
@@ -472,12 +555,15 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
     addEventListener('pointermove', onMove, { passive: true })
     addEventListener('focusin', onFocus)
     addEventListener('scroll', onScroll, { passive: true })
+    addEventListener('resize', onScroll)
+    onScroll()
     return () => {
+      removeEventListener('resize', onScroll)
       removeEventListener('pointermove', onMove)
       removeEventListener('focusin', onFocus)
       removeEventListener('scroll', onScroll)
     }
-  }, [])
+  }, [isStage])
 
   const live = tier === 'hi' || tier === 'lo'
   const showPoster = !live || failed || !ready
@@ -499,12 +585,12 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
             dpr={tier === 'hi' ? [1, 1.75] : [1, 1.25]}
             frameloop={reduced ? 'demand' : 'always'}
             gl={{ antialias: tier === 'hi', alpha: true, powerPreference: 'high-performance' }}
-            camera={{ fov: 30, near: 0.05, far: 20 }}
+            camera={{ fov: 30, near: 0.05, far: 30 }}
             onPointerDown={() => setPoke((n) => n + 1)}
             aria-label={label}
             role="img"
           >
-            <CameraRig variant={variant} />
+            {isStage ? <StageRig stage={stage} reduced={reduced} /> : <CameraRig variant={variant} />}
             <Lights hover={hover} />
             <Suspense fallback={null}>
               <Figure url={tier === 'hi' ? AVATAR.hi : AVATAR.lo} reduced={reduced} hover={hover} pokeRequest={poke} input={input} onBounds={setBox} />
