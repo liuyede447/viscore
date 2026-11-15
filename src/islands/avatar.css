@@ -1,0 +1,88 @@
+.avatar {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: min(78vh, 720px);
+  margin-inline: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.avatar--compact {
+  aspect-ratio: 4 / 5;
+  max-height: 520px;
+}
+.avatar-canvas {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.avatar[data-ready='true'] .avatar-canvas {
+  opacity: 1;
+}
+.avatar-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  color: transparent;
+  transition: opacity 0.4s;
+}
+.avatar[data-tier='hi'] .avatar-poster,
+.avatar[data-tier='lo'] .avatar-poster {
+  opacity: 0.35;
+  filter: blur(6px) grayscale(0.4);
+}
+.avatar-loading {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 0.72rem;
+}
+.avatar-bar {
+  width: 96px;
+  height: 1px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+.avatar-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+.avatar-tag {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--accent);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.avatar-tag span {
+  color: var(--ink-3);
+  margin-left: 8px;
+}
+.avatar-tag[data-on='true'] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .avatar-tag {
+    opacity: 0.8;
+  }
+}

@@ -1,0 +1,259 @@
+---
+import Base from '@/layouts/Base.astro'
+import Avatar from '@/islands/Avatar.tsx'
+import { visibleTimeline } from '@/data/timeline'
+import { SKILLS } from '@/data/skills'
+import { getWorks } from '@/lib/content'
+import { SITE } from '@/config/site'
+
+const timeline = visibleTimeline()
+const works = await getWorks()
+const titleOf = (id: string) => works.find((w) => w.id === id)?.data.title ?? id
+const KIND: Record<string, string> = { education: '教育', award: '荣誉', role: '任职', certificate: '证书', milestone: '节点' }
+const kinds = [...new Set(timeline.map((t) => t.kind))]
+---
+
+<Base title="关于" description="刘烨德，四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。教育、经历、荣誉与技术能力。">
+  <section class="wrap about-head">
+    <div class="ah-copy">
+      <p class="label"><b>ABOUT</b> · 刘烨德 Liu Yede</p>
+      <h1>关于</h1>
+      <div class="prose lead">
+        <p>
+          四川师范大学物理与电子工程学院，通信工程本科，2024 级。AI 机器人创新协会副会长，在协会里组织 YOLO 训练、K230 视觉教学和寻迹小车活动。
+        </p>
+        <p>
+          做的事集中在一条线上：把视觉算法放进真实硬件。电赛里是 K230 和二维云台，研究里是 Jetson 上的小目标检测和端侧基准，机器人比赛里是 ROS1 无人车的导航与安全控制。课外也写桌面软件和 RAG 工具，因为部署、调试和数据整理都需要顺手的工具。
+        </p>
+        <p>
+          习惯先量再改：一帧时间花在哪、哪种场景没有增益、哪个数字是什么口径，都写清楚。
+        </p>
+      </div>
+      <ul class="links">
+        {SITE.links.map((l) => <li><a href={l.href} target="_blank" rel="me noopener">{l.label} ↗</a></li>)}
+      </ul>
+    </div>
+    <div class="ah-figure">
+      <Avatar client:visible variant="compact" />
+    </div>
+  </section>
+
+  <section class="wrap section-tight">
+    <div class="section-head">
+      <h2>经历与荣誉</h2>
+      <div class="filters" role="group" aria-label="按类型筛选">
+        <button type="button" data-k="all" aria-pressed="true">全部</button>
+        {kinds.map((k) => <button type="button" data-k={k} aria-pressed="false">{KIND[k]}</button>)}
+      </div>
+    </div>
+    <ol class="tl" id="tl">
+      {
+        timeline.map((t) => (
+          <li data-kind={t.kind}>
+            <span class="tl-date mono">{t.date}</span>
+            <span class="tl-dot" aria-hidden="true" />
+            <div class="tl-body">
+              <span class="label">
+                {KIND[t.kind]}
+                {t.level && ` · ${t.level}`}
+              </span>
+              <p class="tl-title">{t.href ? <a href={t.href}>{t.title}</a> : t.title}</p>
+              {t.detail && <p class="tl-detail">{t.detail}</p>}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="note mono">部分竞赛奖项正在核对证书，确认后补充。</p>
+  </section>
+
+  <section class="wrap section-tight">
+    <div class="section-head">
+      <h2>能力与证据</h2>
+      <span class="label">每一项都指向做过的项目</span>
+    </div>
+    <div class="skills">
+      {
+        SKILLS.map((s) => (
+          <div class="skill">
+            <h3>{s.group}</h3>
+            <ul class="tags">{s.items.map((i) => <li>{i}</li>)}</ul>
+            <p class="ev">
+              见：
+              {s.evidence.map((id, i) => (
+                <>
+                  {i > 0 && '、'}
+                  <a href={`/works/${id}`}>{titleOf(id)}</a>
+                </>
+              ))}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</Base>
+
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.filters button')
+  const items = document.querySelectorAll<HTMLElement>('#tl > li')
+  btns.forEach((b) =>
+    b.addEventListener('click', () => {
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      items.forEach((i) => (i.hidden = b.dataset.k !== 'all' && i.dataset.kind !== b.dataset.k))
+    }),
+  )
+</script>
+
+<style>
+  .about-head {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 48px;
+    align-items: center;
+    padding-block: clamp(40px, 7vw, 88px) 24px;
+  }
+  .ah-copy {
+    display: grid;
+    gap: 22px;
+  }
+  h1 {
+    font-size: var(--step-4);
+  }
+  .lead {
+    font-size: 1.04rem;
+  }
+  .links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: 18px;
+  }
+  .section-tight {
+    padding-block: 56px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .filters button {
+    font: inherit;
+    font-size: 0.8rem;
+    min-height: 32px;
+    padding: 0 12px;
+    color: var(--ink-2);
+    background: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .filters button[aria-pressed='true'] {
+    color: var(--bg);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .tl {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: relative;
+  }
+  .tl::before {
+    content: '';
+    position: absolute;
+    left: 111px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .tl li {
+    display: grid;
+    grid-template-columns: 96px 32px 1fr;
+    gap: 0;
+    padding: 14px 0;
+  }
+  .tl-date {
+    color: var(--ink-3);
+    text-align: right;
+    padding-right: 4px;
+    padding-top: 2px;
+  }
+  .tl-dot {
+    justify-self: center;
+    margin-top: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    position: relative;
+    z-index: 1;
+  }
+  .tl li[data-kind='award'] .tl-dot {
+    background: var(--accent);
+  }
+  .tl-body {
+    display: grid;
+    gap: 4px;
+  }
+  .tl-title {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .tl-detail {
+    color: var(--ink-2);
+    font-size: 0.92rem;
+  }
+  .note {
+    margin-top: 20px;
+    color: var(--ink-3);
+    font-size: 0.74rem;
+  }
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .skill {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    padding: 24px;
+    background: var(--bg);
+  }
+  .skill h3 {
+    font-size: 1.05rem;
+  }
+  .ev {
+    font-size: 0.86rem;
+    color: var(--ink-3);
+  }
+  .ev a {
+    color: var(--ink-2);
+  }
+  @media (max-width: 860px) {
+    .about-head {
+      grid-template-columns: 1fr;
+    }
+    .ah-figure {
+      order: -1;
+      max-width: 300px;
+      width: 100%;
+      margin-inline: auto;
+    }
+    .tl::before {
+      left: 75px;
+    }
+    .tl li {
+      grid-template-columns: 60px 32px 1fr;
+    }
+    .tl-date {
+      font-size: 0.7rem;
+    }
+  }
+</style>

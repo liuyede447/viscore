@@ -1,0 +1,31 @@
+---
+import Base from '@/layouts/Base.astro'
+import QamLab from '@/islands/QamLab.tsx'
+---
+
+<Base title="QAM 星座与 AWGN 信道" description="在浏览器里实时仿真 QPSK、16-QAM、64-QAM 经过加性高斯白噪声信道后的星座图和误码率，并与理论曲线对照。">
+  <section class="wrap head">
+    <a href="/lab" class="mono back">← 实验室</a>
+    <p class="label"><b>LAB 01</b> · 通信原理</p>
+    <h1>QAM 星座与 AWGN 信道</h1>
+    <p class="intro">发端随机产生符号，经过加性高斯白噪声信道，收端按最近距离判决。拖动信噪比，看星座点怎么散开、误码率怎么变化，以及仿真值和理论值能对上多少。</p>
+  </section>
+  <section class="wrap">
+    <QamLab client:visible />
+  </section>
+  <section class="wrap prose method">
+    <h2>怎么算的</h2>
+    <p>星座按平均符号能量 E<sub>s</sub> = 1 归一化，每一维的电平是 (2i − L + 1)·d，其中 L = √M，d = √(3 / (2(L² − 1)))。比特到电平用格雷码映射，相邻点只差一个比特。</p>
+    <p>噪声每维的方差是 N<sub>0</sub>/2，由 E<sub>b</sub>/N<sub>0</sub> 换算：E<sub>s</sub>/N<sub>0</sub> = log₂M · E<sub>b</sub>/N<sub>0</sub>。随机数用固定种子，同样的参数每次结果一样，点"换一组随机噪声"会换种子。</p>
+    <p>理论误符号率用方形 M-QAM 的精确式：P<sub>s</sub> = 1 − (1 − p)²，p = 2(1 − 1/√M)·Q(√(3E<sub>s</sub>/((M − 1)N<sub>0</sub>)))。误比特率取 P<sub>s</sub> / log₂M，这是格雷映射下的近似，中高信噪比时很准，低信噪比时略微偏低。</p>
+    <p>每次统计 60,000 个符号。理论 BER 低于 10⁻⁵ 时，这个样本量里可能一个错误都没有，仿真值没有统计意义，页面会给出提示。</p>
+  </section>
+</Base>
+
+<style>
+  .head { padding-block: clamp(40px, 6vw, 72px) 32px; display: grid; gap: 14px; }
+  .back { color: var(--ink-3); text-decoration: none; width: fit-content; }
+  h1 { font-size: var(--step-3); }
+  .intro { color: var(--ink-2); max-width: 44em; }
+  .method { margin-top: 48px; }
+</style>

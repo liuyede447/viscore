@@ -1,0 +1,11 @@
+---
+/* VISCORE 标志：一个取景圆 + 穿过它的一段正弦迹线 */
+type Props = { size?: number }
+const { size = 24 } = Astro.props
+---
+
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <circle cx="12" cy="12" r="10.25" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"></circle>
+  <path d="M2 12 C5 12 5.5 6.5 8.5 6.5 S12 17.5 15.5 17.5 S19 12 22 12" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round"></path>
+  <circle cx="12" cy="12" r="1.6" fill="currentColor"></circle>
+</svg>

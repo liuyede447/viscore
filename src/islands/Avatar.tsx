@@ -1,0 +1,536 @@
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { ContactShadows, Environment, Lightformer, Line, useGLTF, useProgress } from '@react-three/drei'
+import * as THREE from 'three'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { AVATAR } from '@/config/avatar'
+import { detectRig, patchMaterial, setMorph, type ShaderUniforms } from './avatar-rig'
+import './avatar.css'
+
+/* ================================================================== */
+/* 能力探测：加载哪一档模型，或者只显示海报                              */
+/* ================================================================== */
+
+type Tier = 'hi' | 'lo' | 'poster'
+
+function detectTier(): Tier {
+  if (typeof window === 'undefined') return 'poster'
+  try {
+    const c = document.createElement('canvas')
+    if (!(c.getContext('webgl2') || c.getContext('webgl'))) return 'poster'
+  } catch {
+    return 'poster'
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }
+  if (nav.connection?.saveData) return 'poster'
+  const small = matchMedia('(max-width: 760px)').matches || matchMedia('(pointer: coarse)').matches
+  const weak = (nav.deviceMemory ?? 8) <= 4 || (nav.hardwareConcurrency ?? 8) <= 4
+  return small || weak ? 'lo' : 'hi'
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)')
+    setReduced(mq.matches)
+    const on = () => setReduced(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return reduced
+}
+
+const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt))
+
+/* ================================================================== */
+/* 行为状态机                                                          */
+/* ================================================================== */
+
+type Mood = 'idle' | 'notice' | 'focus' | 'happy' | 'drowsy'
+
+type Brain = {
+  mood: Mood
+  moodUntil: number
+  headYaw: number
+  headPitch: number
+  headRoll: number
+  bodyYaw: number
+  eyeX: number
+  eyeY: number
+  blink: number
+  blinkT: number
+  nextBlink: number
+  smile: number
+  surprised: number
+  focus: number
+  saccade: { x: number; y: number; until: number }
+  lastInput: number
+  nod: number
+}
+
+const newBrain = (): Brain => ({
+  mood: 'idle',
+  moodUntil: 0,
+  headYaw: 0,
+  headPitch: 0,
+  headRoll: 0,
+  bodyYaw: 0,
+  eyeX: 0,
+  eyeY: 0,
+  blink: 0,
+  blinkT: -1,
+  nextBlink: 2,
+  smile: 0,
+  surprised: 0,
+  focus: 0,
+  saccade: { x: 0, y: 0, until: 0 },
+  lastInput: 0,
+  nod: -1,
+})
+
+/* ================================================================== */
+/* 人物                                                                */
+/* ================================================================== */
+
+type Input = { x: number; y: number; scroll: number; moved: number }
+
+type FigureProps = {
+  url: string
+  reduced: boolean
+  hover: boolean
+  pokeRequest: number
+  input: React.RefObject<Input>
+  onBounds: (b: THREE.Box3) => void
+}
+
+function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigureProps) {
+  const { scene, animations } = useGLTF(url, false, true)
+  const group = useRef<THREE.Group>(null)
+  const brain = useRef<Brain>(newBrain())
+  const scan = useRef({ active: !reduced, t: 0, intro: !reduced })
+  const invalidate = useThree((s) => s.invalidate)
+  const hoverRef = useRef(hover)
+  hoverRef.current = hover
+
+  const uniforms = useMemo<ShaderUniforms>(
+    () => ({
+      uScan: { value: -10 },
+      uReveal: { value: reduced ? 10 : -0.05 },
+      uHead: { value: new THREE.Matrix3() },
+      uPivot: { value: new THREE.Vector3(...AVATAR.headPivot) },
+      uBlend: { value: new THREE.Vector2(...AVATAR.headBlend) },
+    }),
+    [reduced],
+  )
+
+  const { model, rig } = useMemo(() => {
+    const root = cloneSkinned(scene)
+    root.position.set(0, 0, 0)
+    root.updateMatrixWorld(true)
+    const r = detectRig(root, animations)
+    const softRig = !r.head
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      const patched = mats.map((m) => {
+        const mat = (m as THREE.MeshStandardMaterial).clone()
+        if ('metalness' in mat) mat.metalness = Math.min(mat.metalness, 0.15)
+        if ('envMapIntensity' in mat) mat.envMapIntensity = 0.9
+        patchMaterial(mat, uniforms, mesh.matrixWorld.clone(), softRig)
+        return mat
+      })
+      mesh.material = Array.isArray(mesh.material) ? patched : patched[0]
+      mesh.frustumCulled = false
+    })
+    return { model: root, rig: r }
+  }, [scene, animations, uniforms])
+
+  // 动画片段（Blender 模型才有）
+  const mixer = useMemo(() => new THREE.AnimationMixer(model), [model])
+  const waveAction = useMemo(() => (rig.clips.wave ? mixer.clipAction(rig.clips.wave) : null), [mixer, rig])
+  useEffect(() => {
+    if (rig.clips.idle && !reduced) mixer.clipAction(rig.clips.idle).play()
+    if (waveAction) {
+      waveAction.setLoop(THREE.LoopOnce, 1)
+      waveAction.clampWhenFinished = false
+    }
+    if (import.meta.env.DEV) {
+      console.info('[avatar] rig', {
+        head: rig.head?.name ?? '(shader soft rig)',
+        eyes: rig.eyes.map((e) => e.obj.name),
+        morphs: Object.fromEntries(Object.entries(rig.morphs).map(([k, v]) => [k, v.length])),
+        clips: Object.keys(rig.clips).filter((k) => rig.clips[k as 'idle' | 'wave']),
+      })
+    }
+    return () => {
+      mixer.stopAllAction()
+    }
+  }, [mixer, rig, waveAction, reduced])
+
+  useEffect(() => {
+    onBounds(new THREE.Box3().setFromObject(model))
+  }, [model, onBounds])
+
+  // 点击：扫描 + 专注 → 开心点头（有挥手动画就挥手）
+  useEffect(() => {
+    if (pokeRequest === 0 || reduced) return
+    scan.current = { active: true, t: 0, intro: false }
+    const b = brain.current
+    b.mood = 'focus'
+    b.moodUntil = performance.now() / 1000 + 1.1
+    if (waveAction) waveAction.reset().play()
+    invalidate()
+  }, [pokeRequest, reduced, invalidate, waveAction])
+
+  const prevHover = useRef(false)
+  const q = useMemo(() => new THREE.Quaternion(), [])
+  const e = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), [])
+  const m4 = useMemo(() => new THREE.Matrix4(), [])
+
+  useFrame((state, rawDt) => {
+    const g = group.current
+    if (!g) return
+    const dt = Math.min(rawDt, 0.05)
+    const t = state.clock.elapsedTime
+    const now = performance.now() / 1000
+    const b = brain.current
+    const inp = input.current ?? { x: 0, y: 0, scroll: 0, moved: 0 }
+    mixer.update(reduced ? 0 : dt)
+
+    // ---- 情绪 ----
+    if (inp.moved > b.lastInput) {
+      if (b.mood === 'drowsy') {
+        b.mood = 'notice'
+        b.moodUntil = now + 0.7
+      }
+      b.lastInput = inp.moved
+    }
+    if (hoverRef.current && !prevHover.current && b.mood === 'idle') {
+      b.mood = 'notice'
+      b.moodUntil = now + 0.6
+    }
+    prevHover.current = hoverRef.current
+    if (b.mood !== 'idle' && b.mood !== 'drowsy' && now > b.moodUntil) {
+      if (b.mood === 'focus') {
+        b.mood = 'happy'
+        b.moodUntil = now + 1.0
+        b.nod = 0
+      } else b.mood = 'idle'
+    }
+    const idleFor = now - b.lastInput
+    if (!reduced && b.mood === 'idle' && idleFor > 18) b.mood = 'drowsy'
+
+    // ---- 视线目标 ----
+    let gx = inp.x
+    let gy = inp.y
+    if (idleFor > 5 && b.mood !== 'drowsy') {
+      if (now > b.saccade.until) {
+        b.saccade = { x: (Math.random() - 0.5) * 1.2, y: (Math.random() - 0.5) * 0.5, until: now + 1.2 + Math.random() * 2 }
+      }
+      gx = b.saccade.x
+      gy = b.saccade.y
+    }
+    if (inp.scroll > 0.15) {
+      // 页面往下滚时，人物低头看向正文
+      gy = Math.min(1, gy + inp.scroll * 1.2)
+      gx *= 1 - inp.scroll * 0.5
+    }
+    if (b.mood === 'drowsy') {
+      gx = 0
+      gy = 0.5
+    }
+
+    // ---- 头与身体 ----
+    const k = reduced ? 60 : 4
+    b.bodyYaw = damp(b.bodyYaw, gx * AVATAR.maxBodyYaw, k * 0.6, dt)
+    b.headYaw = damp(b.headYaw, gx * AVATAR.maxHeadYaw, k, dt)
+    b.headPitch = damp(b.headPitch, gy * AVATAR.maxHeadPitch, k, dt)
+    const tilt = b.mood === 'notice' ? 0.07 : b.mood === 'drowsy' ? 0.1 : 0
+    b.headRoll = damp(b.headRoll, tilt + (reduced ? 0 : Math.sin(t * 0.37) * 0.015), 3, dt)
+    let nodPitch = 0
+    if (b.nod >= 0) {
+      b.nod += dt / 0.7
+      nodPitch = Math.sin(Math.min(1, b.nod) * Math.PI * 2) * 0.12 * (1 - b.nod)
+      if (b.nod >= 1) b.nod = -1
+    }
+
+    g.rotation.y = AVATAR.baseYaw + b.bodyYaw
+    if (!reduced) {
+      g.position.y = Math.sin(t * 1.05) * 0.01
+      const breathe = 1 + Math.sin(t * 1.7) * 0.003
+      const s = damp(g.scale.x, hoverRef.current ? 1.01 : 1, 6, dt)
+      g.scale.set(s, s * breathe, s)
+    }
+
+    e.set(b.headPitch + nodPitch, b.headYaw - b.bodyYaw * 0.5, b.headRoll)
+    if (rig.head && rig.headRest) {
+      q.setFromEuler(e)
+      rig.head.quaternion.copy(rig.headRest).multiply(q)
+    } else {
+      m4.makeRotationFromEuler(e)
+      uniforms.uHead.value.setFromMatrix4(m4)
+    }
+
+    // ---- 眼球（有才驱动）----
+    b.eyeX = damp(b.eyeX, THREE.MathUtils.clamp(gx, -1, 1), reduced ? 60 : 18, dt)
+    b.eyeY = damp(b.eyeY, THREE.MathUtils.clamp(gy, -1, 1), reduced ? 60 : 18, dt)
+    if (rig.eyes.length) {
+      e.set(b.eyeY * AVATAR.maxEyePitch, b.eyeX * AVATAR.maxEyeYaw, 0)
+      q.setFromEuler(e)
+      for (const eye of rig.eyes) eye.obj.quaternion.copy(eye.rest).multiply(q)
+    }
+
+    // ---- 表情形态键（有才驱动）----
+    let blink = b.mood === 'drowsy' ? 0.55 + Math.sin(t * 0.8) * 0.06 : 0
+    if (!reduced) {
+      if (b.blinkT < 0 && t > b.nextBlink) b.blinkT = 0
+      if (b.blinkT >= 0) {
+        b.blinkT += dt / 0.15
+        blink = Math.max(blink, Math.sin(Math.min(1, b.blinkT) * Math.PI))
+        if (b.blinkT >= 1) {
+          b.blinkT = -1
+          b.nextBlink = t + (Math.random() < 0.2 ? 0.25 : 2.5 + Math.random() * 3.5)
+        }
+      }
+    }
+    b.blink = blink
+    b.smile = damp(b.smile, b.mood === 'happy' ? 1 : 0, 8, dt)
+    b.surprised = damp(b.surprised, b.mood === 'notice' ? 1 : 0, 12, dt)
+    b.focus = damp(b.focus, b.mood === 'focus' ? 1 : 0, 10, dt)
+    setMorph(rig.morphs.blink, b.blink)
+    setMorph(rig.morphs.smile, b.smile)
+    setMorph(rig.morphs.surprised, b.surprised * 0.8)
+    setMorph(rig.morphs.focus, b.focus)
+
+    // ---- 扫描 ----
+    const sc = scan.current
+    if (sc.active) {
+      sc.t += dt / (sc.intro ? 1.6 : 1.1)
+      const y = -0.05 + sc.t * (AVATAR.height + 0.15)
+      uniforms.uScan.value = y
+      if (sc.intro) uniforms.uReveal.value = y
+      if (sc.t >= 1) {
+        sc.active = false
+        uniforms.uScan.value = -10
+        uniforms.uReveal.value = 10
+        if (sc.intro) {
+          // 入场扫描结束：点头打招呼
+          b.mood = 'happy'
+          b.moodUntil = now + 1.1
+          b.nod = 0
+          b.lastInput = now
+        }
+      }
+    }
+  })
+
+  return (
+    <group ref={group}>
+      <primitive object={model} />
+    </group>
+  )
+}
+
+/* 识别框：hover 时出现，像视觉系统框住了一个人 */
+function DetectionBox({ box, visible }: { box: THREE.Box3 | null; visible: boolean }) {
+  const ref = useRef<THREE.Group>(null)
+  useFrame((_, dt) => {
+    const g = ref.current
+    if (!g) return
+    const n = damp(g.userData.o ?? 0, visible ? 1 : 0, 10, dt)
+    g.userData.o = n
+    g.visible = n > 0.01
+    g.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined
+      if (m) m.opacity = n
+    })
+  })
+  if (!box) return null
+  const pad = 0.04
+  const [x0, x1, y0, y1, z, c] = [box.min.x - pad, box.max.x + pad, box.min.y - pad * 0.5, box.max.y + pad, box.max.z + 0.02, 0.08]
+  const corners: [number, number, number][][] = [
+    [[x0, y1 - c, z], [x0, y1, z], [x0 + c, y1, z]],
+    [[x1 - c, y1, z], [x1, y1, z], [x1, y1 - c, z]],
+    [[x0, y0 + c, z], [x0, y0, z], [x0 + c, y0, z]],
+    [[x1 - c, y0, z], [x1, y0, z], [x1, y0 + c, z]],
+  ]
+  return (
+    <group ref={ref} visible={false}>
+      {corners.map((pts, i) => (
+        <Line key={i} points={pts} color="#7fd1c1" lineWidth={1.4} transparent opacity={0} />
+      ))}
+    </group>
+  )
+}
+
+function CameraRig({ variant }: { variant: 'hero' | 'compact' }) {
+  const { camera } = useThree()
+  useEffect(() => {
+    if (variant === 'hero') {
+      camera.position.set(0, 0.68, 2.55)
+      camera.lookAt(0, 0.6, 0)
+    } else {
+      camera.position.set(0.12, 0.92, 1.25)
+      camera.lookAt(-0.02, 0.84, 0)
+    }
+  }, [camera, variant])
+  return null
+}
+
+function Lights({ hover }: { hover: boolean }) {
+  const rim = useRef<THREE.DirectionalLight>(null)
+  useFrame((_, dt) => {
+    if (rim.current) rim.current.intensity = damp(rim.current.intensity, hover ? 2.6 : 1.5, 5, dt)
+  })
+  return (
+    <>
+      <ambientLight intensity={0.25} />
+      <directionalLight position={[1.6, 2.2, 2.4]} intensity={1.6} color="#f1ece4" />
+      <directionalLight ref={rim} position={[-2.2, 1.6, -1.8]} intensity={1.5} color="#8fd9cb" />
+      <directionalLight position={[2, 0.6, -2]} intensity={0.5} color="#9fb3d1" />
+      {/* 程序化环境光：不依赖外部 HDR，避免授权和网络问题 */}
+      <Environment resolution={64} frames={1}>
+        <Lightformer form="rect" intensity={1.6} position={[2, 2, 3]} scale={[3, 2, 1]} color="#ffffff" />
+        <Lightformer form="rect" intensity={0.8} position={[-3, 1, -2]} scale={[2, 3, 1]} color="#7fd1c1" />
+        <Lightformer form="ring" intensity={0.5} position={[0, 4, 0]} scale={2} color="#c7d4e4" />
+      </Environment>
+    </>
+  )
+}
+
+function Progress({ onDone }: { onDone: () => void }) {
+  const { progress, active } = useProgress()
+  useEffect(() => {
+    if (!active && progress === 100) onDone()
+  }, [active, progress, onDone])
+  return null
+}
+
+class Boundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(err: unknown) {
+    console.warn('[avatar] 3D 加载失败，已切换为静态图', err)
+    this.props.onError()
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+/* ================================================================== */
+/* 对外组件                                                            */
+/* ================================================================== */
+
+type Props = { variant?: 'hero' | 'compact'; label?: string }
+
+export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3D 形象' }: Props) {
+  const [tier, setTier] = useState<Tier | null>(null)
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [hover, setHover] = useState(false)
+  const [poke, setPoke] = useState(0)
+  const [box, setBox] = useState<THREE.Box3 | null>(null)
+  const input = useRef<Input>({ x: 0, y: 0, scroll: 0, moved: 0 })
+  const host = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const progress = useProgress((s) => s.progress)
+  const onReady = useCallback(() => setReady(true), [])
+  const onError = useCallback(() => setFailed(true), [])
+
+  useEffect(() => setTier(detectTier()), [])
+
+  // 指针 / 键盘焦点 / 滚动 → 视线输入
+  useEffect(() => {
+    const aim = (clientX: number, clientY: number) => {
+      const el = host.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const cx = r.left + r.width / 2
+      const cy = r.top + r.height * 0.18
+      input.current.x = Math.max(-1, Math.min(1, (clientX - cx) / (innerWidth * 0.45)))
+      input.current.y = Math.max(-1, Math.min(1, (clientY - cy) / (innerHeight * 0.55)))
+      input.current.moved = performance.now() / 1000
+    }
+    const onMove = (ev: PointerEvent) => aim(ev.clientX, ev.clientY)
+    // 键盘用户：人物看向当前获得焦点的元素
+    const onFocus = (ev: FocusEvent) => {
+      const el = ev.target as HTMLElement | null
+      if (!el?.getBoundingClientRect) return
+      const r = el.getBoundingClientRect()
+      aim(r.left + r.width / 2, r.top + r.height / 2)
+    }
+    const onScroll = () => {
+      const el = host.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      input.current.scroll = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height)))
+    }
+    addEventListener('pointermove', onMove, { passive: true })
+    addEventListener('focusin', onFocus)
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      removeEventListener('pointermove', onMove)
+      removeEventListener('focusin', onFocus)
+      removeEventListener('scroll', onScroll)
+    }
+  }, [])
+
+  const live = tier === 'hi' || tier === 'lo'
+  const showPoster = !live || failed || !ready
+
+  return (
+    <div
+      ref={host}
+      className={`avatar avatar--${variant}`}
+      data-ready={ready && !failed ? 'true' : 'false'}
+      data-tier={failed ? 'poster' : (tier ?? 'pending')}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+    >
+      {showPoster && <img className="avatar-poster" src={AVATAR.poster} alt={label} width={720} height={900} decoding="async" />}
+      {live && !failed && (
+        <Boundary onError={onError}>
+          <Canvas
+            className="avatar-canvas"
+            dpr={tier === 'hi' ? [1, 1.75] : [1, 1.25]}
+            frameloop={reduced ? 'demand' : 'always'}
+            gl={{ antialias: tier === 'hi', alpha: true, powerPreference: 'high-performance' }}
+            camera={{ fov: 30, near: 0.05, far: 20 }}
+            onPointerDown={() => setPoke((n) => n + 1)}
+            aria-label={label}
+            role="img"
+          >
+            <CameraRig variant={variant} />
+            <Lights hover={hover} />
+            <Suspense fallback={null}>
+              <Figure url={tier === 'hi' ? AVATAR.hi : AVATAR.lo} reduced={reduced} hover={hover} pokeRequest={poke} input={input} onBounds={setBox} />
+              {variant === 'hero' && <DetectionBox box={box} visible={hover && ready} />}
+              {tier === 'hi' && variant === 'hero' && (
+                <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={2.4} blur={2.6} far={1.2} resolution={256} color="#000000" />
+              )}
+            </Suspense>
+            <Progress onDone={onReady} />
+          </Canvas>
+        </Boundary>
+      )}
+      {live && !ready && !failed && (
+        <div className="avatar-loading mono" role="status" aria-live="polite">
+          <span>载入模型</span>
+          <span className="avatar-bar">
+            <i style={{ transform: `scaleX(${progress / 100})` }} />
+          </span>
+          <span>{Math.round(progress)}%</span>
+        </div>
+      )}
+      {variant === 'hero' && ready && !failed && (
+        <p className="avatar-tag mono" aria-hidden="true" data-on={hover ? 'true' : 'false'}>
+          person · 刘烨德 <span>点击扫描</span>
+        </p>
+      )}
+    </div>
+  )
+}

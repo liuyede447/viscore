@@ -1,0 +1,130 @@
+---
+import Base from '@/layouts/Base.astro'
+import Status from '@/components/Status.astro'
+import { RESEARCH } from '@/data/research'
+
+const PAPER: Record<string, string> = {
+  published: '已发表',
+  submitted: '已投稿',
+  'under-review': '审稿中',
+  planned: '规划中',
+  unconfirmed: '论文状态待更新',
+  none: '无论文',
+}
+---
+
+<Base title="研究" description="刘烨德的研究记录：无人机小目标检测的定位损失与端侧代价、极小目标检测中的标签分配稳定性。只写已经能确认的结论。">
+  <section class="wrap page-head">
+    <p class="label"><b>RESEARCH</b> · 问题 → 方法 → 发现 → 局限</p>
+    <h1>研究</h1>
+    <p class="intro">本科阶段的研究探索。没有正式发表的工作不写成论文成果；没有带来增益的实验，同样写进结果。</p>
+  </section>
+
+  <div class="wrap">
+    {
+      RESEARCH.map((r, i) => (
+        <article class="res" id={r.slug}>
+          <header>
+            <span class="mono idx">R{String(i + 1).padStart(2, '0')}</span>
+            <div class="res-meta">
+              <Status status={r.status} />
+              <span class="mono paper">{PAPER[r.paperStatus]}</span>
+            </div>
+            <h2>{r.title}</h2>
+          </header>
+          <div class="res-body">
+            <section>
+              <h3 class="label">研究问题</h3>
+              <p class="q">{r.question}</p>
+            </section>
+            <section>
+              <h3 class="label">方法</h3>
+              <ul>{r.approach.map((a) => <li>{a}</li>)}</ul>
+            </section>
+            <section>
+              <h3 class="label">发现</h3>
+              <ul class="find">{r.findings.map((a) => <li>{a}</li>)}</ul>
+            </section>
+            <section>
+              <h3 class="label">局限与说明</h3>
+              <ul>{r.limits.map((a) => <li>{a}</li>)}</ul>
+            </section>
+            <footer>
+              {r.work && <a href={`/works/${r.work}`}>完整项目复盘 →</a>}
+              {r.links.map((l) => (
+                <a href={l.href} target="_blank" rel="noopener">
+                  {l.label} ↗
+                </a>
+              ))}
+            </footer>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .res {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+    gap: 48px;
+    padding-block: 56px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 80px;
+  }
+  .res header {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .idx {
+    color: var(--accent);
+  }
+  .res-meta {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .paper {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+  h2 {
+    font-size: var(--step-2);
+  }
+  .res-body {
+    display: grid;
+    gap: 28px;
+  }
+  .res-body h3 {
+    margin-bottom: 10px;
+  }
+  .q {
+    font-size: var(--step-1);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.2em;
+    color: var(--ink-2);
+  }
+  li + li {
+    margin-top: 6px;
+  }
+  .find li::marker {
+    color: var(--accent);
+  }
+  footer {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 860px) {
+    .res {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+  }
+</style>

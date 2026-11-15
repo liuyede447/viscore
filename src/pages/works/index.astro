@@ -1,0 +1,69 @@
+---
+import Base from '@/layouts/Base.astro'
+import WorkRow from '@/components/WorkRow.astro'
+import { getWorks } from '@/lib/content'
+import { TRACK_LABEL } from '@/config/site'
+
+const works = await getWorks()
+const tracks = Object.entries(TRACK_LABEL).filter(([k]) => works.some((w) => w.data.track === k))
+---
+
+<Base title="作品" description="刘烨德的项目复盘：边缘视觉部署、嵌入式竞赛、机器人、软件与数学建模。每个项目写明问题、方案、难点、实测结果和状态。">
+  <section class="wrap page-head">
+    <p class="label"><b>WORKS</b> · {works.length} 个项目</p>
+    <h1>作品</h1>
+    <p class="intro">每个项目按问题、方案、难点、结果来写。数字都标明硬件和口径；还在进行的、暂停的，状态照实标注。</p>
+    <div class="filters" role="group" aria-label="按方向筛选">
+      <button type="button" data-f="all" aria-pressed="true">全部</button>
+      {tracks.map(([k, v]) => <button type="button" data-f={k} aria-pressed="false">{v}</button>)}
+    </div>
+  </section>
+  <section class="wrap">
+    <ol class="rows" id="work-list">
+      {works.map((w, i) => <WorkRow work={w} index={i} />)}
+    </ol>
+  </section>
+</Base>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filters button')
+  const rows = document.querySelectorAll<HTMLElement>('#work-list > li')
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const f = b.dataset.f
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      rows.forEach((r) => (r.hidden = f !== 'all' && r.dataset.track !== f))
+    }),
+  )
+</script>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .filters button {
+    font: inherit;
+    font-size: 0.86rem;
+    min-height: 36px;
+    padding: 0 14px;
+    color: var(--ink-2);
+    background: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .filters button[aria-pressed='true'] {
+    color: var(--bg);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+</style>

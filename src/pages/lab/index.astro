@@ -1,0 +1,43 @@
+---
+import Base from '@/layouts/Base.astro'
+const LABS = [
+  { href: '/lab/qam', no: '01', title: 'QAM 星座与 AWGN 信道', desc: '选调制阶数、拖信噪比，浏览器里实时仿真六万个符号，统计误码率并和理论曲线对照。', tags: ['通信原理', '数字调制', '误码率'] },
+  { href: '/lab/letterbox', no: '02', title: 'letterbox 坐标反算', desc: '拖动目标框，看模型输入里的框怎么还原回原图；切换到两种常见的错误写法，看框会偏多少。', tags: ['计算机视觉', '部署', '坐标变换'] },
+]
+---
+
+<Base title="实验室" description="可以动手的通信与视觉实验：QAM 星座图与 AWGN 信道误码率仿真，YOLO letterbox 坐标反算可视化。">
+  <section class="wrap page-head">
+    <p class="label"><b>LAB</b> · 所有计算都在浏览器里实时完成</p>
+    <h1>实验室</h1>
+    <p class="intro">课本上的曲线和部署里踩过的坑，做成能拖、能改参数的小实验。数值都是真算出来的，计算代码有单元测试。</p>
+  </section>
+  <section class="wrap">
+    <ol class="labs">
+      {
+        LABS.map((l) => (
+          <li>
+            <a href={l.href}>
+              <span class="mono no">{l.no}</span>
+              <span class="t">{l.title}</span>
+              <span class="d">{l.desc}</span>
+              <ul class="tags">{l.tags.map((t) => <li>{t}</li>)}</ul>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="next mono">规划中：数字基带眼图、卷积码与维特比译码、PID 云台阶跃响应</p>
+  </section>
+</Base>
+
+<style>
+  .labs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .labs a { display: grid; gap: 14px; align-content: start; height: 100%; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; background: var(--bg-raise); transition: border-color .25s; }
+  .labs a:hover { border-color: var(--accent); color: inherit; }
+  .no { color: var(--accent); }
+  .t { font-family: var(--font-sans); font-size: var(--step-2); font-weight: 600; }
+  .d { color: var(--ink-2); }
+  .next { margin-top: 32px; color: var(--ink-3); font-size: .76rem; }
+  @media (max-width: 760px) { .labs { grid-template-columns: 1fr; } }
+</style>

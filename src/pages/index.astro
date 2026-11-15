@@ -1,0 +1,496 @@
+---
+import Base from '@/layouts/Base.astro'
+import Avatar from '@/islands/Avatar.tsx'
+import TimingStrip from '@/components/TimingStrip.astro'
+import WorkRow from '@/components/WorkRow.astro'
+import Status from '@/components/Status.astro'
+import { getNotes, getWorks, formatDate } from '@/lib/content'
+import { RESEARCH } from '@/data/research'
+
+const works = await getWorks()
+const featured = works.filter((w) => w.data.featured && w.data.status !== 'in-progress').slice(0, 5)
+const active = works.filter((w) => w.data.status === 'in-progress')
+const notes = (await getNotes()).slice(0, 3)
+
+// 首页小星座图：确定性抖动，构建时生成
+const L = 4
+const dq = Math.sqrt(3 / (2 * (L * L - 1)))
+const dots = Array.from({ length: 16 }, (_, n) => {
+  const x = (2 * (n % L) - L + 1) * dq
+  const y = (2 * Math.floor(n / L) - L + 1) * dq
+  return Array.from({ length: 18 }, (_, k) => {
+    const a = Math.sin(n * 91.7 + k * 12.9898) * 43758.5453
+    const b = Math.sin(n * 47.3 + k * 78.233) * 12543.123
+    return { x: x + (a - Math.floor(a) - 0.5) * 0.16, y: y + (b - Math.floor(b) - 0.5) * 0.16 }
+  })
+}).flat()
+---
+
+<Base>
+  <section class="hero graticule">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="label"><b>VISCORE</b> · 视觉智能与边缘计算工程</p>
+        <h1>
+          <span class="hero-name">刘烨德</span>
+          <span class="hero-en mono">Liu Yede</span>
+        </h1>
+        <p class="hero-sub">计算机视觉 · 边缘 AI 部署 · ROS 机器人 · 全栈 AI 工具</p>
+        <p class="hero-lead">
+          四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。专注把算法真正跑在边缘端、机器人和桌面软件上：Jetson
+          TensorRT 工业视觉链路、K230 电赛视觉、ROS1 双车协同，以及 Rust / Tauri 与 RAG 本地工具。
+        </p>
+        <ul class="hero-chips">
+          <li><b>7.9 ms</b> TensorRT FP16 引擎推理</li>
+          <li><b>47.98 FPS</b> Orin Nano 端侧检测</li>
+          <li><b>省二 · 省三</b> 全国电子设计竞赛</li>
+          <li><b>开源</b> GitHub · Zenodo 归档</li>
+        </ul>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/works">看作品</a>
+          <a class="btn" href="/lab">进实验室</a>
+        </div>
+      </div>
+      <div class="hero-figure">
+        <Avatar client:visible variant="hero" />
+      </div>
+    </div>
+    <div class="wrap hero-strip">
+      <TimingStrip />
+    </div>
+  </section>
+
+  {
+    active.length > 0 && (
+      <section class="section now">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>正在进行</h2>
+            <span class="label">
+              <b>LIVE</b> · 状态如实标注
+            </span>
+          </div>
+          <ul class="now-list">
+            {active.map((w) => (
+              <li>
+                <a href={`/works/${w.id}`}>
+                  <Status status={w.data.status} />
+                  <span class="now-title">{w.data.title}</span>
+                  <span class="now-sub">{w.data.subtitle}</span>
+                  {w.data.metrics[0] && (
+                    <span class="now-m mono">
+                      {w.data.metrics[0].value} · {w.data.metrics[0].label}
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>精选作品</h2>
+        <a class="more" href="/works">全部 {works.length} 项</a>
+      </div>
+      <ol class="rows">
+        {featured.map((w, i) => <WorkRow work={w} index={i} />)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section research">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>研究</h2>
+        <a class="more" href="/research">研究页</a>
+      </div>
+      <div class="res-grid">
+        {
+          RESEARCH.map((r) => (
+            <a class="res" href={`/research#${r.slug}`}>
+              <span class="label">
+                <b>Q</b> · 研究问题
+              </span>
+              <h3>{r.title}</h3>
+              <p>{r.question}</p>
+              <span class="res-find">{r.findings[0]}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section lab-teaser">
+    <div class="wrap lab-grid">
+      <div>
+        <p class="label"><b>LAB</b> · 可以动手的实验</p>
+        <h2>把课本上的曲线算出来</h2>
+        <p class="lab-copy">
+          实验室里的东西都是真算的：星座图实时加高斯噪声、统计误码率，再和理论曲线对照；letterbox 坐标反算可以拖着看框为什么会偏。
+        </p>
+        <ul class="lab-links">
+          <li><a href="/lab/qam"><span class="mono">01</span> QAM 星座与 AWGN 信道</a></li>
+          <li><a href="/lab/letterbox"><span class="mono">02</span> letterbox 坐标反算</a></li>
+        </ul>
+      </div>
+      <a class="lab-viz" href="/lab/qam" aria-label="打开 QAM 实验">
+        <svg viewBox="-1.3 -1.3 2.6 2.6" aria-hidden="true">
+          <line x1="-1.3" y1="0" x2="1.3" y2="0" class="ax"></line>
+          <line x1="0" y1="-1.3" x2="0" y2="1.3" class="ax"></line>
+          {dots.map((p) => <circle cx={p.x} cy={p.y} r="0.012" />)}
+        </svg>
+        <span class="mono">16-QAM · 示意</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>最近的笔记</h2>
+        <a class="more" href="/garden">笔记</a>
+      </div>
+      <ul class="notes">
+        {
+          notes.map((n) => (
+            <li>
+              <a href={`/garden/${n.id}`}>
+                <span class="label">{n.data.topic}</span>
+                <span class="note-title">{n.data.title}</span>
+                <span class="note-desc">{n.data.description}</span>
+                <span class="mono note-date">{formatDate(n.data.updated)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    border-bottom: 1px solid var(--line);
+    padding-top: clamp(24px, 5vw, 56px);
+    padding-bottom: 40px;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: clamp(24px, 4vw, 64px);
+    align-items: center;
+    min-height: min(78vh, 760px);
+  }
+  /* 取景框四角 */
+  .hero-grid::before,
+  .hero-grid::after {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: var(--line-strong);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .hero-grid::before {
+    top: 0;
+    left: var(--gutter);
+    border-width: 1px 0 0 1px;
+  }
+  .hero-grid::after {
+    bottom: 0;
+    right: var(--gutter);
+    border-width: 0 1px 1px 0;
+  }
+  .hero-copy {
+    display: grid;
+    gap: 24px;
+    align-content: center;
+  }
+  h1 {
+    display: grid;
+    gap: 6px;
+  }
+  .hero-name {
+    font-size: var(--step-4);
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .hero-en {
+    color: var(--ink-3);
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .hero-sub {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+  .hero-lead {
+    font-size: 1.04rem;
+    line-height: 1.85;
+    color: var(--ink-2);
+    max-width: 34em;
+  }
+  .hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 36em;
+  }
+  .hero-chips li {
+    font-size: 0.8rem;
+    color: var(--ink-2);
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  .hero-chips b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--ink);
+    margin-right: 6px;
+  }
+  .hero-cta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 0.94rem;
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+  .hero-figure {
+    position: relative;
+  }
+  .hero-strip {
+    margin-top: 24px;
+  }
+  .now-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .now-list a {
+    display: grid;
+    grid-template-columns: 90px 1fr auto;
+    gap: 4px 24px;
+    padding: 20px 16px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--warm);
+    background: var(--bg-raise);
+    text-decoration: none;
+  }
+  .now-title {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: var(--step-1);
+  }
+  .now-sub {
+    grid-column: 2;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+  }
+  .now-m {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    color: var(--warm);
+  }
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .res {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: border-color 0.25s;
+  }
+  .res:hover {
+    border-color: var(--accent);
+    color: inherit;
+  }
+  .res h3 {
+    font-size: var(--step-1);
+  }
+  .res p {
+    color: var(--ink-2);
+    font-size: 0.94rem;
+  }
+  .res-find {
+    font-size: 0.88rem;
+    color: var(--ink);
+    padding-left: 12px;
+    border-left: 2px solid var(--accent);
+  }
+  .lab-teaser {
+    border-block: 1px solid var(--line);
+    background: var(--bg-raise);
+  }
+  .lab-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 5vw, 80px);
+    align-items: center;
+  }
+  .lab-grid h2 {
+    font-size: var(--step-3);
+    margin: 14px 0 20px;
+  }
+  .lab-copy {
+    color: var(--ink-2);
+    max-width: 34em;
+  }
+  .lab-links {
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .lab-links a {
+    display: flex;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .lab-links .mono {
+    color: var(--accent);
+  }
+  .lab-viz {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    text-decoration: none;
+    color: var(--ink-3);
+  }
+  .lab-viz svg {
+    width: min(100%, 420px);
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 10% 10%;
+  }
+  .lab-viz circle {
+    fill: var(--accent);
+    opacity: 0.75;
+  }
+  .lab-viz .ax {
+    stroke: var(--line-strong);
+    stroke-width: 0.006;
+  }
+  .notes {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .notes a {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    height: 100%;
+    padding: 24px 0;
+    border-top: 1px solid var(--line-strong);
+    text-decoration: none;
+  }
+  .note-title {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 1.08rem;
+    color: var(--ink);
+  }
+  .notes a:hover .note-title {
+    color: var(--accent);
+  }
+  .note-desc {
+    color: var(--ink-2);
+    font-size: 0.9rem;
+  }
+  .note-date {
+    color: var(--ink-3);
+    font-size: 0.72rem;
+  }
+  @media (max-width: 900px) {
+    .hero-grid,
+    .lab-grid {
+      grid-template-columns: 1fr;
+    }
+    .hero-grid {
+      min-height: 0;
+    }
+    .hero-figure {
+      order: -1;
+      max-width: 360px;
+      width: 100%;
+      margin-inline: auto;
+    }
+    .res-grid,
+    .notes {
+      grid-template-columns: 1fr;
+    }
+    .now-list a {
+      grid-template-columns: 1fr;
+    }
+    .now-sub,
+    .now-m {
+      grid-column: 1;
+      grid-row: auto;
+    }
+  }
+</style>

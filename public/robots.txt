@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://viscore.top/sitemap-index.xml

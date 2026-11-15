@@ -1,0 +1,74 @@
+---
+import '@/styles/global.css'
+import 'katex/dist/katex.min.css'
+import Header from '@/components/Header.astro'
+import Footer from '@/components/Footer.astro'
+import ScrollTrace from '@/components/ScrollTrace.astro'
+import { SITE } from '@/config/site'
+
+type Props = {
+  title?: string
+  description?: string
+  image?: string
+  type?: 'website' | 'article'
+  noindex?: boolean
+}
+
+const { title, description = SITE.description, image = '/og.png', type = 'website', noindex = false } = Astro.props
+const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.owner} · ${SITE.name}`
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const ogImage = new URL(image, Astro.site)
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: SITE.owner,
+  alternateName: SITE.ownerEn,
+  url: SITE.url,
+  affiliation: { '@type': 'CollegeOrUniversity', name: '四川师范大学' },
+  sameAs: SITE.links.map((l) => l.href),
+}
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#0b0e12" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <ScrollTrace />
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style is:global>
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+</style>

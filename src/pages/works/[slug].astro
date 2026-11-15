@@ -1,0 +1,241 @@
+---
+import { render } from 'astro:content'
+import Base from '@/layouts/Base.astro'
+import Status from '@/components/Status.astro'
+import { getWorks } from '@/lib/content'
+import { TRACK_LABEL } from '@/config/site'
+
+export async function getStaticPaths() {
+  const works = await getWorks()
+  return works.map((w, i) => ({
+    params: { slug: w.id },
+    props: { work: w, prev: works[i - 1] ?? null, next: works[i + 1] ?? null },
+  }))
+}
+
+const { work, prev, next } = Astro.props
+const d = work.data
+const { Content, headings } = await render(work)
+const toc = headings.filter((h) => h.depth === 2)
+---
+
+<Base title={d.title} description={d.subtitle} type="article">
+  <article>
+    <header class="wrap w-head">
+      <a href="/works" class="back mono">← 全部作品</a>
+      <div class="w-meta">
+        <span class="label">{TRACK_LABEL[d.track]}</span>
+        <Status status={d.status} />
+        <span class="mono period">{d.period}</span>
+        {d.award && <span class="mono award">{d.award}</span>}
+      </div>
+      <h1>{d.title}</h1>
+      <p class="w-sub">{d.subtitle}</p>
+      <dl class="w-facts">
+        <div><dt class="label">角色</dt><dd>{d.role}{d.team && ` · ${d.team}`}</dd></div>
+        <div>
+          <dt class="label">技术</dt>
+          <dd><ul class="tags">{d.stack.map((s) => <li>{s}</li>)}</ul></dd>
+        </div>
+        {
+          d.links.length > 0 && (
+            <div>
+              <dt class="label">链接</dt>
+              <dd class="links">
+                {d.links.map((l) => (
+                  <a href={l.href} target="_blank" rel="noopener">
+                    {l.label} ↗
+                  </a>
+                ))}
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+    </header>
+
+    {
+      d.metrics.length > 0 && (
+        <div class="wrap">
+          <section class="metrics" aria-label="实测结果">
+            {d.metrics.map((m) => (
+              <div class="metric">
+                <span class="m-val">{m.value}</span>
+                <span class="m-lab">{m.label}</span>
+                <span class="m-ctx">{m.context}</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      )
+    }
+
+    <div class="wrap w-body">
+      {
+        toc.length > 2 && (
+          <nav class="toc" aria-label="本页目录">
+            <p class="label">目录</p>
+            <ol>
+              {toc.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+
+    <nav class="wrap pager" aria-label="上一个 / 下一个项目">
+      {prev ? <a href={`/works/${prev.id}`}><span class="label">上一个</span>{prev.data.title}</a> : <span />}
+      {next && <a href={`/works/${next.id}`} class="nx"><span class="label">下一个</span>{next.data.title}</a>}
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .w-head {
+    padding-block: clamp(40px, 7vw, 88px) 40px;
+    display: grid;
+    gap: 18px;
+  }
+  .back {
+    color: var(--ink-3);
+    text-decoration: none;
+    width: fit-content;
+  }
+  .w-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+  .period {
+    color: var(--ink-3);
+    font-size: 0.74rem;
+  }
+  .award {
+    color: var(--warm);
+    font-size: 0.74rem;
+  }
+  h1 {
+    font-size: var(--step-3);
+    max-width: 18em;
+  }
+  .w-sub {
+    font-size: var(--step-1);
+    color: var(--ink-2);
+    max-width: 36em;
+  }
+  .w-facts {
+    margin: 12px 0 0;
+    max-width: 760px;
+    border-top: 1px solid var(--line);
+  }
+  .w-facts div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: baseline;
+  }
+  .w-facts dd {
+    margin: 0;
+    font-size: 0.94rem;
+  }
+  .links {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    margin-bottom: 56px;
+  }
+  .metric {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    padding: 22px 22px 24px;
+    background: var(--bg);
+  }
+  .m-val {
+    font-family: var(--font-mono);
+    font-size: var(--step-2);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .m-lab {
+    color: var(--accent);
+    font-size: 0.88rem;
+  }
+  .m-ctx {
+    color: var(--ink-3);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .w-body {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .w-body:not(:has(.toc)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toc {
+    position: sticky;
+    top: 88px;
+  }
+  .toc ol {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    border-left: 1px solid var(--line);
+  }
+  .toc a {
+    display: block;
+    padding: 5px 14px;
+    font-size: 0.86rem;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    color: var(--ink);
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .pager a {
+    display: grid;
+    gap: 4px;
+    text-decoration: none;
+    max-width: 45%;
+  }
+  .pager .nx {
+    text-align: right;
+    margin-left: auto;
+  }
+  @media (max-width: 900px) {
+    .w-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .toc {
+      display: none;
+    }
+  }
+</style>

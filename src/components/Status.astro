@@ -1,0 +1,7 @@
+---
+import { STATUS_LABEL } from '@/config/site'
+type Props = { status: keyof typeof STATUS_LABEL }
+const { status } = Astro.props
+---
+
+<span class="status" data-s={status}>{STATUS_LABEL[status]}</span>

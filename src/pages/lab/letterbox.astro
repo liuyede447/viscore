@@ -1,0 +1,30 @@
+---
+import Base from '@/layouts/Base.astro'
+import LetterboxLab from '@/islands/LetterboxLab.tsx'
+---
+
+<Base title="letterbox 坐标反算" description="拖动目标框，观察 YOLO letterbox 预处理后的检测框如何还原回原图，以及漏减 padding、顺序写反时框会偏多少。">
+  <section class="wrap head">
+    <a href="/lab" class="mono back">← 实验室</a>
+    <p class="label"><b>LAB 02</b> · 视觉部署</p>
+    <h1>letterbox 坐标反算</h1>
+    <p class="intro">模型要的是 640 × 640，相机给的往往不是正方形。预处理等比缩放后补灰边，推理出来的框得反算回原图，这一步写错，框就会整体偏。左边拖动目标，右边是模型实际看到的画面。</p>
+  </section>
+  <section class="wrap">
+    <LetterboxLab client:visible />
+  </section>
+  <section class="wrap prose method">
+    <h2>为什么会偏</h2>
+    <p>正确的反算是 x<sub>src</sub> = (x<sub>model</sub> − pad) / s。漏减 padding 时，误差是 pad / s，和目标位置无关，所以框整体平移。先除 s 再减 pad 时，误差变成 pad / s − pad，同样是固定偏移，只是量不同。</p>
+    <p>这两种错误在横向通常看不出来：4:3 或 16:9 的相机只在上下补边，pad<sub>x</sub> = 0。所以现象往往是"左右正常、上下偏"。</p>
+    <p>完整的 C++ 实现和排查表见笔记 <a href="/garden/letterbox-coordinate-remap">letterbox 坐标反算：框为什么会偏</a>。</p>
+  </section>
+</Base>
+
+<style>
+  .head { padding-block: clamp(40px, 6vw, 72px) 32px; display: grid; gap: 14px; }
+  .back { color: var(--ink-3); text-decoration: none; width: fit-content; }
+  h1 { font-size: var(--step-3); }
+  .intro { color: var(--ink-2); max-width: 44em; }
+  .method { margin-top: 48px; }
+</style>
