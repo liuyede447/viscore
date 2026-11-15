@@ -4,7 +4,7 @@ type Capability = {
   domain: Domain
   claim: string
   flow: readonly [string, string, string]
-  cases: readonly [string, string]
+  cases: readonly string[]
   evidence: { value: string; context: string }
 }
 
@@ -27,7 +27,7 @@ export const CAPABILITIES: Capability[] = [
     domain: 'iot',
     claim: '用 ArkTS 做智能家居设备页和交互原型，梳理从手机、EMQX 到 ESP32 的消息链路与密钥管理。项目推进到了 App 原型与交互，端到端加密联调尚未完成。',
     flow: ['App · ArkTS', 'Broker · MQTT', 'Device · ESP32'],
-    cases: ['openhomeguard', 'steel-ball-2026'],
+    cases: ['openhomeguard'],
     evidence: { value: '6 个页面', context: 'OpenHomeGuard 鸿蒙端 · 公开展示项目记录' },
   },
   {
