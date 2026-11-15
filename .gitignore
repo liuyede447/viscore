@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.claude/
+*.log
+.DS_Store
+test-results/
+playwright-report/
+
+# 原始 3D 模型体积大（80MB 级），不进仓库；只提交 public/models 下的优化产物
+*.glb
+!public/models/*.glb
+*.blend
+*.blend1
+
+# 本地事实来源映射（含本机路径），只留在本地
+content-sources.local.md
+.env*

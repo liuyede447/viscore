@@ -1,0 +1,243 @@
+---
+import Base from '@/layouts/Base.astro'
+import { getNotes, formatDate, readingMinutes } from '@/lib/content'
+
+const notes = await getNotes()
+const topics = [...new Set(notes.map((n) => n.data.topic))]
+const tags = [...new Set(notes.flatMap((n) => n.data.tags))]
+---
+
+<Base title="笔记" description="刘烨德的技术笔记：边缘部署、嵌入式、通信与计算机视觉。从个人知识库里筛选、整理后公开。">
+  <section class="wrap page-head">
+    <p class="label"><b>GARDEN</b> · {notes.length} 篇 · 持续生长</p>
+    <h1>笔记</h1>
+    <p class="intro">
+      从个人知识库里挑出来、整理过的技术笔记。每篇都来自真实的工程问题：哪里出过错、怎么查、最后怎么改。
+    </p>
+    <div class="search">
+      <label for="q" class="visually-hidden">搜索笔记</label>
+      <input id="q" type="search" placeholder="搜索全文（标题、正文、代码）" autocomplete="off" />
+      <div id="results" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="wrap garden">
+    <aside>
+      <p class="label">主题</p>
+      <ul class="topics">
+        <li><button type="button" data-topic="all" aria-pressed="true">全部 <span>{notes.length}</span></button></li>
+        {
+          topics.map((t) => (
+            <li>
+              <button type="button" data-topic={t} aria-pressed="false">
+                {t} <span>{notes.filter((n) => n.data.topic === t).length}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="label" style="margin-top:28px">标签</p>
+      <ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul>
+    </aside>
+    <ol class="list" id="note-list">
+      {
+        notes.map((n) => (
+          <li data-topic={n.data.topic}>
+            <a href={`/garden/${n.id}`}>
+              <span class="n-meta">
+                <span class="label">{n.data.topic}</span>
+                <span class="mono">{formatDate(n.data.updated)} 更新 · {readingMinutes(n.body)} 分钟</span>
+              </span>
+              <span class="n-title">{n.data.title}</span>
+              <span class="n-desc">{n.data.description}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</Base>
+
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.topics button')
+  const items = document.querySelectorAll<HTMLElement>('#note-list > li')
+  btns.forEach((b) =>
+    b.addEventListener('click', () => {
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      items.forEach((i) => (i.hidden = b.dataset.topic !== 'all' && i.dataset.topic !== b.dataset.topic))
+    }),
+  )
+
+  // Pagefind 全文搜索：构建后生成索引，开发模式下不可用时给出提示
+  type PFResult = { data: () => Promise<{ url: string; meta: { title?: string }; excerpt: string }> }
+  type Pagefind = { search: (q: string) => Promise<{ results: PFResult[] }> }
+  let pf: Pagefind | null = null
+  const input = document.querySelector<HTMLInputElement>('#q')
+  const out = document.querySelector<HTMLDivElement>('#results')
+  let timer = 0
+  input?.addEventListener('input', () => {
+    clearTimeout(timer)
+    timer = window.setTimeout(async () => {
+      const q = input.value.trim()
+      if (!out) return
+      if (!q) {
+        out.innerHTML = ''
+        return
+      }
+      try {
+        if (!pf) {
+          const url = '/pagefind/pagefind.js'
+          pf = (await import(/* @vite-ignore */ url)) as Pagefind
+        }
+        const res = await pf.search(q)
+        const data = await Promise.all(res.results.slice(0, 6).map((r) => r.data()))
+        out.innerHTML = data.length
+          ? data
+              .map((d) => `<a href="${d.url}"><b>${d.meta.title ?? ''}</b><span>${d.excerpt}</span></a>`)
+              .join('')
+          : '<p>没有找到匹配的内容。</p>'
+      } catch {
+        out.innerHTML = '<p>搜索索引在构建后生成（npm run build），开发模式下不可用。</p>'
+      }
+    }, 180)
+  })
+</script>
+
+<style>
+  .page-head {
+    padding-block: clamp(48px, 8vw, 96px) 40px;
+    display: grid;
+    gap: 18px;
+  }
+  h1 {
+    font-size: var(--step-4);
+  }
+  .intro {
+    color: var(--ink-2);
+    max-width: 40em;
+  }
+  .search {
+    max-width: 640px;
+    margin-top: 8px;
+  }
+  .search input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg-raise);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+  .search input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  #results :global(a) {
+    display: grid;
+    gap: 4px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  #results :global(span) {
+    font-size: 0.86rem;
+    color: var(--ink-2);
+  }
+  #results :global(mark) {
+    background: var(--accent-dim);
+    color: var(--ink);
+  }
+  #results :global(p) {
+    padding: 12px 0;
+    color: var(--ink-3);
+    font-size: 0.9rem;
+  }
+  .garden {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+  aside {
+    position: sticky;
+    top: 88px;
+  }
+  .topics {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+  }
+  .topics button {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    text-align: left;
+  }
+  .topics button[aria-pressed='true'] {
+    color: var(--accent);
+  }
+  .topics span {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--ink-3);
+  }
+  aside .tags {
+    margin-top: 12px;
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .list a {
+    display: grid;
+    gap: 8px;
+    padding: 26px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .n-meta {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .n-meta .mono {
+    color: var(--ink-3);
+    font-size: 0.72rem;
+  }
+  .n-title {
+    font-family: var(--font-sans);
+    font-size: var(--step-1);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .list a:hover .n-title {
+    color: var(--accent);
+  }
+  .n-desc {
+    color: var(--ink-2);
+    font-size: 0.94rem;
+    max-width: 46em;
+  }
+  @media (max-width: 860px) {
+    .garden {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    aside {
+      position: static;
+    }
+  }
+</style>

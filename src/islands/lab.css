@@ -1,0 +1,236 @@
+.lab {
+  display: grid;
+  gap: 28px;
+}
+.lab-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: end;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raise);
+}
+.lab-controls fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.lab-controls legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.seg button,
+.lab .ghost {
+  font: inherit;
+  font-size: 0.86rem;
+  min-height: 38px;
+  padding: 0 14px;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.seg button + button {
+  border-left: 1px solid var(--line-strong);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.lab .ghost {
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+.lab .ghost:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.slider,
+.select {
+  display: grid;
+  gap: 8px;
+}
+.slider {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 14px;
+  min-width: min(100%, 360px);
+}
+.slider input {
+  accent-color: var(--accent);
+  width: 100%;
+}
+.slider output {
+  color: var(--ink);
+  min-width: 64px;
+}
+.select select {
+  font: inherit;
+  font-size: 0.9rem;
+  min-height: 38px;
+  padding: 0 10px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.lab-fig {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.lab-fig figcaption {
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+.lab-fig figcaption i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 6px;
+}
+.lab-fig .ok {
+  background: var(--accent);
+}
+.lab-fig .bad {
+  background: var(--warm);
+}
+.constellation {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.lab-side {
+  display: grid;
+  gap: 24px;
+}
+.readout {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.readout th,
+.readout td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.readout thead th,
+.readout tbody th {
+  font-weight: 400;
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
+.readout td {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.readout .warn {
+  color: var(--warm);
+}
+.hint {
+  font-size: 0.84rem;
+  color: var(--warm);
+  padding-left: 12px;
+  border-left: 2px solid var(--warm);
+}
+.ber {
+  width: 100%;
+  overflow: visible;
+}
+.ber text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--ink-3);
+}
+.ber .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.ber .curve {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+  opacity: 0.5;
+}
+.ber .curve.on {
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 1;
+}
+.ber .cursor {
+  stroke: var(--warm);
+  stroke-dasharray: 3 3;
+}
+.ber .pt {
+  fill: var(--warm);
+}
+
+/* letterbox */
+.lb-src,
+.lb-model {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.lb-model {
+  max-width: 360px;
+}
+.lb .frame {
+  fill: rgba(167, 177, 187, 0.05);
+  stroke: var(--line-strong);
+}
+.lb .pad {
+  fill: rgb(114 114 114 / 0.28);
+}
+.lb .truth {
+  fill: var(--accent-dim);
+  stroke: var(--accent);
+  stroke-width: 2;
+  cursor: grab;
+  vector-effect: non-scaling-stroke;
+}
+.lb .truth:focus-visible {
+  outline: none;
+  stroke-width: 3;
+}
+.lb .remap {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.lb .remap.ok {
+  stroke: var(--ink);
+}
+.lb .remap.bad {
+  stroke: var(--warm);
+}
+.lb-read {
+  max-width: 640px;
+}
+
+@media (max-width: 860px) {
+  .lab-grid {
+    grid-template-columns: 1fr;
+  }
+}

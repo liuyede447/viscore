@@ -1,0 +1,18 @@
+---
+import Base from '@/layouts/Base.astro'
+---
+
+<Base title="信号丢失">
+  <section class="wrap lost">
+    <p class="label"><b>404</b> · NO CARRIER</p>
+    <h1>这里没有信号</h1>
+    <p>链接可能已经失效，或者页面还没写好。</p>
+    <a href="/">回到首页 →</a>
+  </section>
+</Base>
+
+<style>
+  .lost { min-height: 60vh; display: grid; align-content: center; gap: 16px; }
+  h1 { font-size: var(--step-4); }
+  p { color: var(--ink-2); }
+</style>

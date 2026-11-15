@@ -1,0 +1,172 @@
+---
+import { render } from 'astro:content'
+import Base from '@/layouts/Base.astro'
+import { getNotes, formatDate, readingMinutes } from '@/lib/content'
+
+export async function getStaticPaths() {
+  const notes = await getNotes()
+  return notes.map((n) => ({ params: { slug: n.id }, props: { note: n, all: notes } }))
+}
+
+const { note, all } = Astro.props
+const d = note.data
+const { Content, headings } = await render(note)
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3)
+// 相关推荐：先取手动关联，再按共同标签数补足
+const scored = all
+  .filter((n) => n.id !== note.id)
+  .map((n) => ({
+    n,
+    s: (d.related.includes(n.id) ? 10 : 0) + n.data.tags.filter((t) => d.tags.includes(t)).length + (n.data.topic === d.topic ? 1 : 0),
+  }))
+  .filter((x) => x.s > 0)
+  .sort((a, b) => b.s - a.s)
+  .slice(0, 3)
+---
+
+<Base title={d.title} description={d.description} type="article">
+  <article class="wrap note" data-pagefind-body>
+    <header>
+      <a href="/garden" class="back mono" data-pagefind-ignore>← 笔记</a>
+      <p class="meta" data-pagefind-ignore>
+        <span class="label">{d.topic}</span>
+        <span class="mono">创建 {formatDate(d.created)} · 更新 {formatDate(d.updated)} · {readingMinutes(note.body)} 分钟</span>
+      </p>
+      <h1>{d.title}</h1>
+      <p class="desc">{d.description}</p>
+      <ul class="tags" data-pagefind-ignore>{d.tags.map((t) => <li>{t}</li>)}</ul>
+    </header>
+    <div class="body">
+      {
+        toc.length > 1 && (
+          <nav class="toc" aria-label="本页目录" data-pagefind-ignore>
+            <p class="label">目录</p>
+            <ol>
+              {toc.map((h) => (
+                <li class={`d${h.depth}`}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+    {
+      scored.length > 0 && (
+        <aside class="related" data-pagefind-ignore>
+          <p class="label">相关笔记</p>
+          <ul>
+            {scored.map(({ n }) => (
+              <li>
+                <a href={`/garden/${n.id}`}>
+                  <span>{n.data.title}</span>
+                  <span class="r-desc">{n.data.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+  </article>
+</Base>
+
+<style>
+  .note header {
+    padding-block: clamp(40px, 7vw, 88px) 40px;
+    display: grid;
+    gap: 16px;
+    max-width: 52em;
+  }
+  .back {
+    color: var(--ink-3);
+    text-decoration: none;
+    width: fit-content;
+  }
+  .meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .meta .mono {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+  h1 {
+    font-size: var(--step-3);
+  }
+  .desc {
+    font-size: var(--step-1);
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 56px;
+    align-items: start;
+  }
+  .body:not(:has(.toc)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toc {
+    order: 2;
+    position: sticky;
+    top: 88px;
+  }
+  .toc ol {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    border-left: 1px solid var(--line);
+  }
+  .toc a {
+    display: block;
+    padding: 4px 14px;
+    font-size: 0.84rem;
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .toc .d3 a {
+    padding-left: 26px;
+    font-size: 0.8rem;
+  }
+  .toc a:hover {
+    color: var(--ink);
+  }
+  .related {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    max-width: var(--prose);
+  }
+  .related ul {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+  }
+  .related a {
+    display: grid;
+    gap: 4px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .r-desc {
+    font-size: 0.86rem;
+    color: var(--ink-3);
+  }
+  @media (max-width: 960px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .toc {
+      display: none;
+    }
+  }
+</style>
