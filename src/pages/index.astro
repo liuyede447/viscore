@@ -4,6 +4,7 @@ import Avatar from '@/islands/Avatar.tsx'
 import TimingStrip from '@/components/TimingStrip.astro'
 import WorkRow from '@/components/WorkRow.astro'
 import CapabilityMap from '@/components/CapabilityMap.astro'
+import Observatory from '@/components/Observatory.astro'
 import Status from '@/components/Status.astro'
 import { getNotes, getWorks, formatDate } from '@/lib/content'
 import { RESEARCH } from '@/data/research'
@@ -30,6 +31,7 @@ const dots = Array.from({ length: 16 }, (_, n) => {
 ---
 
 <Base>
+  <Observatory />
   <section class="hero graticule">
     <div class="wrap hero-grid">
       <div class="hero-copy">
