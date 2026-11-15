@@ -13,7 +13,9 @@ metrics:
   - value: 可回滚
     label: 事务日志
     context: PREPARED → RUNNING → COMMITTED，断电后可续跑或回滚
-links: []
+links:
+  - label: GitHub 仓库（MIT）
+    href: https://github.com/liuyede447/aPP
 ---
 
 ## 问题
@@ -35,4 +37,4 @@ links: []
 
 ## 结果
 
-已完成并在 GitHub 开源。
+以 MIT 协议开源，当前版本 0.1.0-alpha.2。核心流程是 `PLAN → PREVIEW → APPLY → UNDO`，Release 提供 NSIS 和 MSI 安装包（尚未代码签名，Windows 会提示未知发布者）。界面默认简体中文，可切换英文。

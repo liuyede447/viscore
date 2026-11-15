@@ -94,7 +94,11 @@ export default function QamLab() {
     const xOf = (db: number) => (db / 20) * W
     const lines = ORDERS.map((o) => {
       const pts: string[] = []
-      for (let db = 0; db <= 20; db += 0.25) pts.push(`${xOf(db).toFixed(1)},${yOf(theoryBer(o, db)).toFixed(1)}`)
+      for (let db = 0; db <= 20; db += 0.25) {
+        const b = theoryBer(o, db)
+        pts.push(`${xOf(db).toFixed(1)},${yOf(b).toFixed(1)}`)
+        if (b < 1e-7) break // 低于坐标下限就停，不画成一条平线
+      }
       return { o, d: 'M' + pts.join(' L') }
     })
     return { W, H, lines, xOf, yOf }
