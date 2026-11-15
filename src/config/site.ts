@@ -4,10 +4,15 @@ export const SITE = {
   ownerEn: 'Liu Yede',
   url: 'https://viscore.top',
   description:
-    '刘烨德的个人站：四川师范大学通信工程本科，方向是计算机视觉、边缘 AI 部署、嵌入式与 ROS 机器人。项目复盘、研究记录、技术笔记和可以动手的通信实验。',
+    '刘烨德的工程作品集：计算机视觉、嵌入式与物联网、ROS / Linux、深度学习、Agent 开发与数学建模。按能力浏览项目、实测结果和技术复盘。',
   locale: 'zh-CN',
-  // 只放已确认可公开的联系方式。邮箱 / 电话默认不公开。
-  links: [{ label: 'GitHub', href: 'https://github.com/liuyede447' }] as { label: string; href: string }[],
+  links: [
+    { label: 'GitHub', href: 'https://github.com/liuyede447' },
+    { label: 'ORCID', href: 'https://orcid.org/0009-0004-1760-860X' },
+    { label: '邮箱', href: 'mailto:liuyede0718@gmail.com' },
+  ],
+  resume: '/resume/liu-yede.pdf',
+  portrait: '/images/liu-yede.webp',
 }
 
 export const NAV = [
@@ -26,10 +31,13 @@ export const STATUS_LABEL = {
   exploration: '研究探索',
 } as const
 
-export const TRACK_LABEL = {
-  vision: '边缘视觉',
-  embedded: '嵌入式',
-  robotics: '机器人',
-  software: '软件',
-  modeling: '建模',
+export const DOMAIN_LABEL = {
+  vision: { zh: '视觉与部署', en: 'Vision' },
+  embedded: { zh: '嵌入式', en: 'Embedded' },
+  iot: { zh: '物联网', en: 'IoT' },
+  robotics: { zh: 'ROS · Linux', en: 'Robotics' },
+  ai: { zh: '深度学习', en: 'Deep Learning' },
+  software: { zh: 'AI 应用与 Agent', en: 'AI & Agents' },
+  modeling: { zh: '数学建模', en: 'Modeling' },
 } as const
+export type Domain = keyof typeof DOMAIN_LABEL

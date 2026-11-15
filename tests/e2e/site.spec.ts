@@ -6,6 +6,16 @@ const ROUTES = [
   '/works/jetson-industrial',
   '/works/qpc-yolo26',
   '/works/dual-rover',
+  '/works/ros-shooter',
+  '/works/aim-k230',
+  '/works/steel-ball-2026',
+  '/works/openhomeguard',
+  '/works/cumcm-2026-b',
+  '/works/student-risk',
+  '/works/clip-tta',
+  '/works/novel-lora',
+  '/works/deskdock',
+  '/works/sentry',
   '/research',
   '/garden',
   '/garden/letterbox-coordinate-remap',
@@ -44,20 +54,45 @@ test('home: avatar becomes ready or falls back to the poster', async ({ page }) 
     .toBe(true)
 })
 
-test('no unverified award text leaks into pages', async ({ page }) => {
+test('public honors are present without conflicting awards or private details', async ({ page }) => {
+  await page.goto('/about')
+  const honors = page.locator('#tl')
+  await expect(honors).toContainText('四川省三等奖')
+  await expect(honors).toContainText('西部赛区三等奖')
+  await expect(honors).toContainText('全国总决赛优秀奖 ×2、省级二等奖 ×2')
   for (const path of ROUTES) {
     await page.goto(path)
-    const text = await page.locator('body').innerText()
-    expect(text).not.toContain('获奖') // 待确认奖项的占位标题都含"获奖"
-    expect(text).not.toMatch(/900\+|国家二等奖|西部赛区三等奖/)
+    const content = await page.locator('body').textContent()
+    expect(content).not.toMatch(/900\+|国家二等奖|\b1[3-9]\d{9}\b|[A-Z]:\\|192\.168\.\d+\.\d+/)
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
   }
 })
 
-test('works filter hides other tracks', async ({ page }) => {
-  await page.goto('/works')
-  await page.getByRole('button', { name: '嵌入式' }).click()
-  const visible = page.locator('#work-list > li:not([hidden])')
-  await expect(visible).toHaveCount(2)
+test('capability selection links to the matching project filter', async ({ page }) => {
+  await page.goto('/')
+  const selector = page.locator('capability-map')
+  await selector.getByRole('button', { name: /物联网/ }).click()
+  await expect(selector.getByRole('heading', { name: /视觉与部署/ })).toHaveCount(0)
+  await expect(selector.getByRole('link', { name: /OpenHomeGuard/ })).toBeVisible()
+  await selector.getByRole('link', { name: /浏览此方向/ }).click()
+  await expect(page).toHaveURL(/\/works\/?\?d=iot$/)
+  await expect(page.getByRole('button', { name: /物联网/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#work-list a[href="/works/openhomeguard"]')).toBeVisible()
+  await expect(page.locator('#work-list a[href="/works/jetson-industrial"]')).toBeHidden()
+  await page.getByRole('button', { name: /全部/ }).click()
+  await expect(page.locator('#work-list a[href="/works/jetson-industrial"]')).toBeVisible()
+})
+
+test('about links the web-safe portrait and public resume', async ({ page, request }) => {
+  await page.goto('/about')
+  const portrait = page.getByRole('img', { name: '刘烨德证件照' })
+  await expect(portrait).toBeVisible()
+  expect(await portrait.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  const resume = await page.getByRole('link', { name: /下载公开简历/ }).getAttribute('href')
+  expect(resume).not.toBeNull()
+  const res = await request.get(resume!)
+  expect(res.ok()).toBe(true)
+  expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-')
 })
 
 test('QAM lab: simulated BER is close to theory at 10 dB', async ({ page }) => {

@@ -1,9 +1,11 @@
 ---
 title: KnowFlow
 subtitle: 个人知识库与 RAG 问答，向量和关键词两路检索融合
+titleEn: "KnowFlow, a Personal RAG Knowledge Base"
+summaryEn: "Vue 3 + FastAPI knowledge base with hybrid retrieval: BGE-M3 vectors in FAISS fused 0.6/0.4 with BM25, answers generated through an LLM API, API keys encrypted at rest."
 period: "2026.08"
 status: completed
-track: software
+domains: [software, ai]
 role: 独立开发
 stack: [Vue 3, TypeScript, ECharts, FastAPI, SQLAlchemy, BGE-M3, FAISS, BM25, NetworkX, DeepSeek API]
 featured: false

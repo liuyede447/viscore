@@ -1,6 +1,6 @@
 ---
 import Status from './Status.astro'
-import { TRACK_LABEL } from '@/config/site'
+import { DOMAIN_LABEL } from '@/config/site'
 import type { Work } from '@/lib/content'
 
 type Props = { work: Work; index: number }
@@ -9,16 +9,17 @@ const d = work.data
 const lead = d.metrics[0]
 ---
 
-<li class="row" data-track={d.track}>
+<li class="row" data-domains={d.domains.join(' ')}>
   <a href={`/works/${work.id}`} class="row-link">
     <span class="row-idx mono">{String(index + 1).padStart(2, '0')}</span>
     <span class="row-main">
       <span class="row-meta">
-        <span class="label">{TRACK_LABEL[d.track]}</span>
+        <span class="label">{d.domains.map((k) => DOMAIN_LABEL[k].zh).join(' · ')}</span>
         <Status status={d.status} />
         {d.award && <span class="row-award mono">{d.award}</span>}
       </span>
       <span class="row-title">{d.title}</span>
+      {d.titleEn && <span class="row-en" lang="en">{d.titleEn}</span>}
       <span class="row-sub">{d.subtitle}</span>
     </span>
     {
@@ -93,6 +94,12 @@ const lead = d.metrics[0]
   }
   .row-link:hover .row-title {
     color: var(--accent);
+  }
+  .row-en {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
   }
   .row-sub {
     font-size: 0.9rem;

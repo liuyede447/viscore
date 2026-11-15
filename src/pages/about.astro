@@ -1,46 +1,51 @@
 ---
 import Base from '@/layouts/Base.astro'
-import Avatar from '@/islands/Avatar.tsx'
 import { visibleTimeline } from '@/data/timeline'
-import { SKILLS } from '@/data/skills'
-import { getWorks } from '@/lib/content'
 import { SITE } from '@/config/site'
 
 const timeline = visibleTimeline()
-const works = await getWorks()
-const titleOf = (id: string) => works.find((w) => w.id === id)?.data.title ?? id
 const KIND: Record<string, string> = { education: '教育', award: '荣誉', role: '任职', certificate: '证书', milestone: '节点' }
 const kinds = [...new Set(timeline.map((t) => t.kind))]
+const courses = [
+  { title: '计算机网络', en: 'Computer Networks', score: 99 },
+  { title: '电子技术基础课程设计', en: 'Electronics Design Project', score: 94 },
+  { title: '电路分析与电子线路（1）', en: 'Circuit Analysis and Electronics I', score: 91 },
+  { title: '高等数学（1、2）', en: 'Advanced Mathematics I & II', score: 90 },
+  { title: '数字逻辑与系统设计', en: 'Digital Logic and System Design', score: 87 },
+  { title: '面向对象程序设计', en: 'Object-Oriented Programming', score: 85 },
+]
 ---
 
 <Base title="关于" description="刘烨德，四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。教育、经历、荣誉与技术能力。">
   <section class="wrap about-head">
     <div class="ah-copy">
       <p class="label"><b>ABOUT</b> · 刘烨德 Liu Yede</p>
-      <h1>关于</h1>
+      <h1>关于 <span class="h-en" lang="en">About</span></h1>
       <div class="prose lead">
         <p>
           四川师范大学物理与电子工程学院，通信工程本科，2024 级。AI 机器人创新协会副会长，在协会里组织 YOLO 训练、K230 视觉教学和寻迹小车活动。
         </p>
         <p>
-          做的事集中在一条线上：把视觉算法放进真实硬件。电赛里是 K230 和二维云台，研究里是 Jetson 上的小目标检测和端侧基准，机器人比赛里是 ROS1 无人车的导航与安全控制。课外也写桌面软件和 RAG 工具，因为部署、调试和数据整理都需要顺手的工具。
+          我喜欢解决模块接起来之后才出现的问题：Jetson 推理快，整条视频链路到底慢在哪？ROS 底盘掉线后，旧里程计会不会继续被导航用？写作模型给出的内容，有没有兑现章节计划？这些问题把我从模型训练带到了端侧部署、系统联调和 Agent 评测。
         </p>
         <p>
           习惯先量再改：一帧时间花在哪、哪种场景没有增益、哪个数字是什么口径，都写清楚。
         </p>
       </div>
       <ul class="links">
-        {SITE.links.map((l) => <li><a href={l.href} target="_blank" rel="me noopener">{l.label} ↗</a></li>)}
+        <li><a class="resume" href={SITE.resume} download>下载公开简历 PDF ↓</a></li>
+        {SITE.links.map((l) => <li><a href={l.href} target={l.href.startsWith('https:') ? '_blank' : undefined} rel="me noopener">{l.label} ↗</a></li>)}
       </ul>
     </div>
-    <div class="ah-figure">
-      <Avatar client:visible variant="compact" />
-    </div>
+    <figure class="ah-figure">
+      <img src={SITE.portrait} alt="刘烨德证件照" width="360" height="480" decoding="async" />
+      <figcaption class="label">LIU YEDE · 刘烨德</figcaption>
+    </figure>
   </section>
 
   <section class="wrap section-tight">
     <div class="section-head">
-      <h2>经历与荣誉</h2>
+      <h2>经历与荣誉 <span class="h-en" lang="en">Honors</span></h2>
       <div class="filters" role="group" aria-label="按类型筛选">
         <button type="button" data-k="all" aria-pressed="true">全部</button>
         {kinds.map((k) => <button type="button" data-k={k} aria-pressed="false">{KIND[k]}</button>)}
@@ -64,33 +69,21 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
         ))
       }
     </ol>
-    <p class="note mono">部分竞赛奖项正在核对证书，确认后补充。</p>
   </section>
 
   <section class="wrap section-tight">
     <div class="section-head">
-      <h2>能力与证据</h2>
-      <span class="label">每一项都指向做过的项目</span>
+      <h2>部分专业课程 <span class="h-en" lang="en">Selected Coursework</span></h2>
+      <span class="label">百分制 / 100</span>
     </div>
-    <div class="skills">
-      {
-        SKILLS.map((s) => (
-          <div class="skill">
-            <h3>{s.group}</h3>
-            <ul class="tags">{s.items.map((i) => <li>{i}</li>)}</ul>
-            <p class="ev">
-              见：
-              {s.evidence.map((id, i) => (
-                <>
-                  {i > 0 && '、'}
-                  <a href={`/works/${id}`}>{titleOf(id)}</a>
-                </>
-              ))}
-            </p>
-          </div>
-        ))
-      }
-    </div>
+    <dl class="courses">
+      {courses.map((course) => (
+        <div>
+          <dt>{course.title}<small lang="en">{course.en}</small></dt>
+          <dd class="mono">{course.score}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 </Base>
 
@@ -128,8 +121,14 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
     padding: 0;
     margin: 0;
     display: flex;
-    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
   }
+  .resume { display: inline-block; border: 1px solid var(--accent); padding: 5px 12px; color: var(--accent); text-decoration: none; }
+  .ah-figure { width: min(100%, 300px); margin-inline: auto; padding: 10px; border: 1px solid var(--line-strong); }
+  .ah-figure img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+  .ah-figure figcaption { padding: 8px 4px 2px; }
   .section-tight {
     padding-block: 56px;
   }
@@ -207,44 +206,22 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
     color: var(--ink-2);
     font-size: 0.92rem;
   }
-  .note {
-    margin-top: 20px;
-    color: var(--ink-3);
-    font-size: 0.74rem;
-  }
-  .skills {
+  .courses {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 1px;
     background: var(--line);
     border: 1px solid var(--line);
   }
-  .skill {
-    display: grid;
-    gap: 14px;
-    align-content: start;
-    padding: 24px;
-    background: var(--bg);
-  }
-  .skill h3 {
-    font-size: 1.05rem;
-  }
-  .ev {
-    font-size: 0.86rem;
-    color: var(--ink-3);
-  }
-  .ev a {
-    color: var(--ink-2);
-  }
+  .courses > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); padding: 14px 16px; }
+  .courses small { display: block; color: var(--ink-2); font-size: 0.74rem; }
+  .courses dd { color: var(--accent); font-size: 1.32rem; margin: 0; }
   @media (max-width: 860px) {
     .about-head {
       grid-template-columns: 1fr;
     }
     .ah-figure {
-      order: -1;
-      max-width: 300px;
-      width: 100%;
-      margin-inline: auto;
+      width: min(100%, 230px);
     }
     .tl::before {
       left: 75px;

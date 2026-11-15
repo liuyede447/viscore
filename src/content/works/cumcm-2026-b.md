@@ -1,15 +1,18 @@
 ---
 title: 无线电干扰源定位与清除
 subtitle: 2026 全国大学生数学建模竞赛 B 题 · 集合定位 + 证书约束决策
+titleEn: "Locating and Clearing Radio Jammers (CUMCM 2026 B)"
+summaryEn: "Set-membership localisation under ±1° bearing error, a branch-and-bound minimax model, and certificate-based clearing strategies tested in the official simulator. Sichuan provincial 3rd prize."
 period: "2026.08 – 2026.09"
 status: completed
-track: modeling
+domains: [modeling]
 role: 团队成员
 team: 团队参赛
-stack: [Python, 集合估计, 优化, 仿真测试]
+stack: [Python, 集合估计, 分支定界, 蒙特卡洛, bootstrap, pytest, LaTeX]
 featured: true
 order: 5
 verified: true
+award: 四川省三等奖
 metrics:
   - value: 6 / 6
     label: 正式测试全清除
@@ -31,13 +34,14 @@ links: []
 
 不去估计一个"最可能"的点，而是维护所有和观测相容的位置集合，用集合的大小来证明"已经定位到足够精度"。决策受这个证书约束：证据不够时继续测量，够了才去清除。
 
-- Q3 用八站全向覆盖。
+- Q1 把每条测向楔形转成半平面交，可行域的直径用顶点对求。
+- Q3 用八站全向覆盖，途中补测。168 个配对场景里，补测把每源平均用时从 299.73 s 降到 283.37 s，少 16.36 s（5.46%），bootstrap 95% 区间 12.70–20.25 s。
 - Q4 用三环二十四站方向覆盖，加选择性测量。
 - Q2 对 24 组配置做了数值最优性认证，差距都在 0.02 m 以内。
 
 ## 结果
 
-官方正式测试 6 局全部 100% 清除：Q3 平均 290.98 s/源，Q4 平均 470.53 s/源（其中一局触发了条带兜底策略）。
+官方正式测试 6 局全部 100% 清除：Q3 平均 290.98 s/源，Q4 平均 470.53 s/源（其中一局触发了条带兜底策略）。最终获四川省三等奖。
 
 ## 过程
 

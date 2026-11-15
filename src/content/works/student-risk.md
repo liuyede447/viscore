@@ -1,15 +1,18 @@
 ---
 title: 学生学业风险预警
 subtitle: 中国大学生服务外包创新创业大赛 A14 · 学生画像与可解释预警
+titleEn: "Student Academic Risk Early Warning"
+summaryEn: "A 139-feature student-by-semester panel built from 27 tables, a tuned blend model reaching AUC 0.9307 on a stratified 30% holdout, and SHAP explanations for each alert. West China regional 3rd prize."
 period: "2026.03 – 2026.05"
 status: completed
-track: software
+domains: [ai, modeling]
 role: 团队成员
 team: 团队参赛
 stack: [Python, Pandas, 机器学习, SHAP, Flask]
 featured: false
 order: 10
 verified: true
+award: 西部赛区三等奖
 metrics:
   - value: "0.9307"
     label: AUC
@@ -17,9 +20,7 @@ metrics:
   - value: 139 维
     label: 特征
     context: 学生 × 学期纵向面板，27 张表、约 2,500 名学生
-links:
-  - label: GitHub 仓库
-    href: https://github.com/liuyede447/2026fwwbA14
+links: []
 ---
 
 ## 问题

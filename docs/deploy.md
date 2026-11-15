@@ -14,7 +14,7 @@
 
 ## 第一次设置（需要本人操作的步骤）
 
-1. **GitHub 仓库**：在 GitHub 新建仓库（建议名 `viscore`，可以设为私有，Cloudflare 同样能读取），然后在项目目录执行：
+1. **GitHub 仓库**：源码仓库使用 `Private` 可见性。通过 GitHub 确认目标仓库为私有后，再绑定远端并推送：
 
    ```bash
    git remote add origin https://github.com/liuyede447/viscore.git

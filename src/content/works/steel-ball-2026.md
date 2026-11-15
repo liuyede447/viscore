@@ -1,12 +1,14 @@
 ---
 title: 钢球位置视觉检测
-subtitle: 2026 全国大学生电子设计竞赛 H 题 · 单类 YOLO + α-β 滤波 + 20 ms 串口帧
+subtitle: 2026 全国大学生电子设计竞赛 H 题 · K230 上的 YOLOv8 + 卡尔曼跟踪 + RTSP 图传
+titleEn: "Steel-ball Tracking on K230"
+summaryEn: "Single-class YOLOv8 (320×320 kmodel) on a K230 board, a constant-velocity Kalman tracker with gated matching and latency look-ahead, a streaming UART parser, and a desktop RTSP client for replay. Sichuan provincial 3rd prize, 2026 NUEDC."
 period: "2026.07"
 status: completed
-track: embedded
+domains: [embedded, vision]
 role: 视觉方案负责
 team: 团队参赛
-stack: [单类 YOLO, 嵌入式视觉, α-β 滤波, UART, RTSP 上位机]
+stack: [K230（庐山派）, YOLOv8 kmodel, 卡尔曼滤波, 目标跟踪, UART 状态机, Wi-Fi RTSP, Python tkinter 上位机]
 featured: false
 order: 4
 verified: true
@@ -24,11 +26,13 @@ links: []
 
 ## 方案
 
-- 训练单类 YOLO 检测钢球，部署在嵌入式视觉模块上。
-- 两点标定把像素映射到厘米。
-- 用 α-β 滤波同时估计位置和速度，抑制检测抖动。
+- 训练单类 YOLOv8 检测钢球，转成 kmodel 部署到 K230（庐山派）。输入从 640×640 降到 320×320，换帧率。
+- 赛道是一根 25 cm 的水管，刻度 0.1 cm，像素到厘米用标定点换算。
+- 一维恒速卡尔曼滤波，状态是位置和速度。检测框按"距离 + 置信度"的代价和轨迹匹配，超出 140 px 门限的不认；丢失后自动重新捕获，还能识别钢球反向。
+- 推理有延迟，输出前按本帧推理耗时把位置往前推，最多推 100 ms。
 - 串口帧加了两字节帧头：`0x44 0x55` + `"%+.4f,%+.4f,%d,%d"` + `0x66`，数值先夹到 [−1, 1]，20 ms 一帧，`timeout=0` 非阻塞。
-- 写了 RTSP 低延迟录像回放上位机，方便赛后复盘每一帧。
+- 板子连 Wi-Fi 推 RTSP 流；电脑端用 tkinter + OpenCV 写了接收程序，带断线重连、录像、截图和回放，录像异步写盘，不卡实时画面。
+- 主控回传的数据用逐字节状态机解析，拆包、粘包、乱码字节都能处理。
 
 ## 难点
 

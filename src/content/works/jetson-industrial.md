@@ -1,9 +1,11 @@
 ---
 title: 工业相机实时检测链路
 subtitle: 海康 USB3 工业相机 → TensorRT FP16 → 原图坐标，全程 C++
+titleEn: "Real-time Industrial Camera Detection Pipeline"
+summaryEn: "A C++ pipeline from a Hikvision USB3 industrial camera to TensorRT FP16 inference and back to source-image coordinates on a Jetson Orin NX Super; the engine alone runs in 7.9 ms (trtexec)."
 period: "2026.07 – 2026.08"
 status: completed
-track: vision
+domains: [vision, ai]
 role: 独立完成
 stack: [Jetson Orin NX Super, JetPack 6.2, TensorRT 10, C++, OpenCV, 海康 MVS SDK, Docker]
 featured: true

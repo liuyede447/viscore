@@ -55,6 +55,10 @@ html {
   scroll-behavior: smooth;
 }
 
+[hidden]:not([hidden='until-found']) {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -367,4 +371,16 @@ p {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* 中英并排：英文作为副标题，字号小一档、颜色淡一档 */
+.h-en {
+  display: inline-block;
+  margin-left: 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.36em;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  vertical-align: 0.4em;
 }

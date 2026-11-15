@@ -10,7 +10,7 @@ import { glob } from 'astro/loaders'
  * - 事实来源（本机文件路径）只记在本地 content-sources.local.md，不进前端。
  */
 export const WORK_STATUS = ['completed', 'in-progress', 'paused', 'historical', 'exploration'] as const
-export const WORK_TRACK = ['vision', 'embedded', 'robotics', 'software', 'modeling'] as const
+export const WORK_DOMAIN = ['vision', 'embedded', 'iot', 'robotics', 'ai', 'software', 'modeling'] as const
 
 const works = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/works' }),
@@ -19,7 +19,10 @@ const works = defineCollection({
     subtitle: z.string(),
     period: z.string(),
     status: z.enum(WORK_STATUS),
-    track: z.enum(WORK_TRACK),
+    /** 一个项目可以属于多个方向，筛选和能力地图都按这个字段生成 */
+    domains: z.array(z.enum(WORK_DOMAIN)).min(1),
+    titleEn: z.string().optional(),
+    summaryEn: z.string().optional(),
     role: z.string(),
     team: z.string().optional(),
     stack: z.array(z.string()),

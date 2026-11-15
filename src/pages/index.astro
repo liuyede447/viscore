@@ -3,12 +3,15 @@ import Base from '@/layouts/Base.astro'
 import Avatar from '@/islands/Avatar.tsx'
 import TimingStrip from '@/components/TimingStrip.astro'
 import WorkRow from '@/components/WorkRow.astro'
+import CapabilityMap from '@/components/CapabilityMap.astro'
 import Status from '@/components/Status.astro'
 import { getNotes, getWorks, formatDate } from '@/lib/content'
 import { RESEARCH } from '@/data/research'
+import { SITE } from '@/config/site'
 
 const works = await getWorks()
-const featured = works.filter((w) => w.data.featured && w.data.status !== 'in-progress').slice(0, 5)
+const featuredIds = ['jetson-industrial', 'dual-rover', 'steel-ball-2026', 'openhomeguard', 'clip-tta', 'deskdock', 'cumcm-2026-b']
+const featured = featuredIds.flatMap((id) => works.find((w) => w.id === id) ?? [])
 const active = works.filter((w) => w.data.status === 'in-progress')
 const notes = (await getNotes()).slice(0, 3)
 
@@ -30,25 +33,23 @@ const dots = Array.from({ length: 16 }, (_, n) => {
   <section class="hero graticule">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="label"><b>VISCORE</b> · 视觉智能与边缘计算工程</p>
+        <p class="label"><b>VISCORE</b> · ENGINEERING PORTFOLIO</p>
         <h1>
           <span class="hero-name">刘烨德</span>
           <span class="hero-en mono">Liu Yede</span>
         </h1>
-        <p class="hero-sub">计算机视觉 · 边缘 AI 部署 · ROS 机器人 · 全栈 AI 工具</p>
+        <p class="hero-sub" lang="en">Computer Vision · Embedded Systems · Applied AI</p>
         <p class="hero-lead">
-          四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。专注把算法真正跑在边缘端、机器人和桌面软件上：Jetson
-          TensorRT 工业视觉链路、K230 电赛视觉、ROS1 双车协同，以及 Rust / Tauri 与 RAG 本地工具。
+          四川师范大学通信工程本科。我把检测模型部署到 Jetson 和 K230，在 Linux 上联调 ROS 无人车，也做鸿蒙物联网原型、写作 Agent 和 Windows 工具。
         </p>
         <ul class="hero-chips">
-          <li><b>7.9 ms</b> TensorRT FP16 引擎推理</li>
-          <li><b>47.98 FPS</b> Orin Nano 端侧检测</li>
-          <li><b>省二 · 省三</b> 全国电子设计竞赛</li>
-          <li><b>开源</b> GitHub · Zenodo 归档</li>
+          <li><b>7.9 ms</b> Jetson TensorRT 纯推理</li>
+          <li><b>171.4 s</b> ROS 巡航主车自测</li>
+          <li><b>省二 · 省三</b> 电赛四川赛区</li>
         </ul>
         <div class="hero-cta">
-          <a class="btn btn-primary" href="/works">看作品</a>
-          <a class="btn" href="/lab">进实验室</a>
+          <a class="btn btn-primary" href="#capabilities">按能力看作品 ↓</a>
+          <a class="btn" href={SITE.resume} download>简历 PDF ↓</a>
         </div>
       </div>
       <div class="hero-figure">
@@ -58,6 +59,14 @@ const dots = Array.from({ length: 16 }, (_, n) => {
     <div class="wrap hero-strip">
       <TimingStrip />
     </div>
+  </section>
+
+  <section class="section wrap" id="capabilities">
+    <div class="section-head">
+      <h2>能力地图 <span class="h-en" lang="en">Capabilities</span></h2>
+      <a class="more" href="/works">浏览全部 {works.length} 项</a>
+    </div>
+    <CapabilityMap />
   </section>
 
   {
@@ -94,7 +103,7 @@ const dots = Array.from({ length: 16 }, (_, n) => {
   <section class="section">
     <div class="wrap">
       <div class="section-head">
-        <h2>精选作品</h2>
+        <h2>精选案例 <span class="h-en" lang="en">Selected Work</span></h2>
         <a class="more" href="/works">全部 {works.length} 项</a>
       </div>
       <ol class="rows">
@@ -187,7 +196,7 @@ const dots = Array.from({ length: 16 }, (_, n) => {
     grid-template-columns: 1.05fr 0.95fr;
     gap: clamp(24px, 4vw, 64px);
     align-items: center;
-    min-height: min(78vh, 760px);
+    min-height: min(64vh, 650px);
   }
   /* 取景框四角 */
   .hero-grid::before,
@@ -304,6 +313,9 @@ const dots = Array.from({ length: 16 }, (_, n) => {
   }
   .hero-strip {
     margin-top: 24px;
+  }
+  #capabilities {
+    scroll-margin-top: 60px;
   }
   .now-list {
     list-style: none;

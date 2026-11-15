@@ -1,9 +1,11 @@
 ---
 title: QPC-YOLO26 无人机小目标检测
 subtitle: 不改网络结构的定位损失加权，加一套 Jetson 三档功耗基准
+titleEn: "QPC-YOLO26: Small-object Detection for Drone Imagery"
+summaryEn: "A localisation-loss weighting that leaves the YOLO architecture unchanged, plus a three-power-mode Jetson benchmark: 47.98 FPS and 23.85 ms P95 at MAXN on Orin Nano Super, best efficiency 5.51 FPS/W at 15 W."
 period: "2026.03 – 2026.05"
 status: exploration
-track: vision
+domains: [vision, ai]
 role: 独立完成（方法、实验、端侧评测）
 stack: [PyTorch, Ultralytics, YOLO26n, VisDrone, UAVDT, TensorRT 10.7, Jetson Orin Nano Super]
 featured: true

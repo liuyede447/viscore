@@ -1,9 +1,11 @@
 ---
 title: O2O 分配稳定性审计工具
 subtitle: 只读重放检测器训练中的标签分配状态
+titleEn: "O2O Assignment Stability Audit"
+summaryEn: "A read-only replay tool that audits label-assignment states during detector training: 29,724 trajectories over 300 images and 7,431 objects, 6/6 injected faults caught."
 period: "2026"
 status: completed
-track: vision
+domains: [vision]
 role: 独立开发
 stack: [Python, PyTorch, 变异测试, Zenodo]
 featured: false

@@ -19,7 +19,7 @@ const year = new Date().getFullYear()
         {
           SITE.links.map((l) => (
             <li>
-              <a href={l.href} rel="me noopener" target="_blank">
+              <a href={l.href} rel="me noopener" target={l.href.startsWith('https:') ? '_blank' : undefined}>
                 {l.label} ↗
               </a>
             </li>

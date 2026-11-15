@@ -3,7 +3,7 @@ import { render } from 'astro:content'
 import Base from '@/layouts/Base.astro'
 import Status from '@/components/Status.astro'
 import { getWorks } from '@/lib/content'
-import { TRACK_LABEL } from '@/config/site'
+import { DOMAIN_LABEL } from '@/config/site'
 
 export async function getStaticPaths() {
   const works = await getWorks()
@@ -24,13 +24,15 @@ const toc = headings.filter((h) => h.depth === 2)
     <header class="wrap w-head">
       <a href="/works" class="back mono">← 全部作品</a>
       <div class="w-meta">
-        <span class="label">{TRACK_LABEL[d.track]}</span>
+        <span class="label">{d.domains.map((k) => `${DOMAIN_LABEL[k].zh} ${DOMAIN_LABEL[k].en}`).join(' · ')}</span>
         <Status status={d.status} />
         <span class="mono period">{d.period}</span>
         {d.award && <span class="mono award">{d.award}</span>}
       </div>
       <h1>{d.title}</h1>
+      {d.titleEn && <p class="w-en mono" lang="en">{d.titleEn}</p>}
       <p class="w-sub">{d.subtitle}</p>
+      {d.summaryEn && <p class="w-sum-en" lang="en">{d.summaryEn}</p>}
       <dl class="w-facts">
         <div><dt class="label">角色</dt><dd>{d.role}{d.team && ` · ${d.team}`}</dd></div>
         <div>
@@ -125,6 +127,17 @@ const toc = headings.filter((h) => h.depth === 2)
   h1 {
     font-size: var(--step-3);
     max-width: 18em;
+  }
+  .w-en {
+    color: var(--ink-3);
+    font-size: 0.86rem;
+    letter-spacing: 0.02em;
+  }
+  .w-sum-en {
+    max-width: 68ch;
+    color: var(--ink-3);
+    font-size: 0.9rem;
+    line-height: 1.6;
   }
   .w-sub {
     font-size: var(--step-1);

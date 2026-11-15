@@ -1,41 +1,29 @@
 ---
 title: 简易瞄准装置
-subtitle: 2025 全国大学生电子设计竞赛 E 题 · K230 视觉 + 二维云台
-period: "2025.05 – 2025.08"
+subtitle: 2025 全国大学生电子设计竞赛 E 题 · K230 端侧视觉、主控联调与现场调参
+titleEn: "Embedded Vision for the 2025 Electronics Design Contest"
+summaryEn: "On-device vision with K230 CanMV, a touch interface for field tuning, and UART integration with the system controller. Sichuan provincial second prize."
+period: "2025.07 – 2025.08"
 status: completed
-track: embedded
+domains: [embedded, vision]
 role: 视觉算法与核心控制
 team: 团队参赛
-stack: [K230 CanMV, MicroPython, cv_lite, ulab, UART, 二维云台]
+stack: [K230 CanMV, MicroPython, cv_lite, ulab, 图像几何, UART, 触摸屏调参]
 featured: true
 order: 3
 verified: true
 award: 四川省二等奖
-metrics:
-  - value: 省二
-    label: 竞赛结果
-    context: 2025 年全国大学生电子设计竞赛四川赛区
 links: []
 ---
 
-## 问题
+## 我做了什么
 
-赛题要求在光照变化和动态背景下识别靶位，并驱动二维云台平稳地指过去。端侧算力有限，视觉、通信和控制都挤在一块 K230 上。
+负责 K230 上的视觉程序与主控联调。用板载相机和轻量图像算子提取图形，再通过 UART 将识别结果交给主控。为了在不同光照下快速恢复识别，把阈值做成触摸屏可调，并让设备在重启后恢复上次设定。
 
-## 方案
+## 工程取舍
 
-- 在 K230（CanMV）上用 `cv_lite` 和 `ulab` 做目标分割与质心提取，用动态 ROI 缩小搜索范围，压低每帧的计算量。
-- 视觉结果通过 UART2（115200, 8N1）发给主控。帧格式是 `0x55` + ASCII 负载 `"x,y,flag"` + `0x66`：负载用文本，串口助手里能直接读，主控也不用处理大小端；帧头帧尾用原始字节，不会和负载里的数字、逗号冲突。
-- 标定参数存成 JSON，上电直接载入，不用每次赛前重新归零。
-
-## 难点
-
-串口发送阻塞会拖慢图像采集。另一个是接收端按整包判断，一次 `read(64)` 碰到半帧或两帧粘包就会丢数据，这个问题在第二年的钢球项目里改成了逐字节状态机。
+端侧同时处理采集、显示和通信。调试时分开判断问题出在图像质量、识别逻辑还是串口接收。第一版在串口半包和粘包时不够稳，次年的[钢球项目](/works/steel-ball-2026)改用流式状态机处理接收。
 
 ## 结果
 
-获四川省二等奖。
-
-## 回头看
-
-三种帧都没有校验和，靠帧头帧尾和长度上限来丢坏帧。帧格式在三个项目里的演进记在笔记 [K230 串口帧的三次迭代](/garden/k230-uart-frames)。
+2025 年全国大学生电子设计竞赛四川省二等奖。现场调参和主控联调是这次电赛积累最多的两项能力。

@@ -1,9 +1,11 @@
 ---
 title: OrbitFiles
 subtitle: 本地优先的文件整理工具，模型只给建议，每一步都能撤销
+titleEn: "OrbitFiles, Local-first File Organiser"
+summaryEn: "Rust + Tauri 2 desktop app where the model only proposes; every change runs as a PLAN → PREVIEW → APPLY → UNDO transaction with a crash-safe journal. MIT, 0.1.0-alpha.2."
 period: "2026.08"
 status: completed
-track: software
+domains: [software]
 role: 独立开发
 stack: [Rust, Tauri, React, SQLite WAL, FTS5, BLAKE3, Ollama]
 featured: true

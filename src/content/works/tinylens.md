@@ -1,9 +1,11 @@
 ---
 title: TinyLens
 subtitle: 读 YOLO 训练产物，回答"模型到底错在哪"
+titleEn: "TinyLens, Detection Error Diagnosis"
+summaryEn: "Reads YOLO training outputs and answers where the model actually fails: mAP and PR comparisons plus TP / FP / FN attribution exports."
 period: "2026.07"
 status: completed
-track: vision
+domains: [vision, software]
 role: 独立开发
 stack: [Python, Ultralytics, mAP / PR 分析]
 featured: false

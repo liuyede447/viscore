@@ -1,8 +1,61 @@
-/** 能力清单。每一组都链接到能证明它的作品，不做百分比进度条。 */
-export const SKILLS: { group: string; items: string[]; evidence: string[] }[] = [
-  { group: '边缘部署', items: ['TensorRT FP16', 'C++', 'CUDA 环境', 'ONNX', 'Docker GPU', '海康 MVS SDK'], evidence: ['jetson-industrial', 'qpc-yolo26'] },
-  { group: '视觉与学习', items: ['PyTorch', 'Ultralytics YOLO', 'OpenCV', 'mAP / PR 评估', '双目标定'], evidence: ['qpc-yolo26', 'tinylens', 'o2o-audit'] },
-  { group: '嵌入式', items: ['K230 CanMV', 'MicroPython', 'STM32', 'ESP32', 'UART 协议设计', 'Verilog', 'PCB'], evidence: ['aim-k230', 'steel-ball-2026'] },
-  { group: '机器人', items: ['ROS1', '激光雷达 SLAM', 'DWA', 'AprilTag', 'TCP 多机通信'], evidence: ['dual-rover'] },
-  { group: '软件与数据', items: ['Python / FastAPI / Flask', 'TypeScript', 'Vue 3 / React', 'Rust + Tauri', 'SQLite', 'XGBoost / SHAP'], evidence: ['orbitfiles', 'knowflow', 'student-risk'] },
+import type { Domain } from '@/config/site'
+
+type Capability = {
+  domain: Domain
+  claim: string
+  flow: readonly [string, string, string]
+  cases: readonly [string, string]
+  evidence: { value: string; context: string }
+}
+
+export const CAPABILITIES: Capability[] = [
+  {
+    domain: 'vision',
+    claim: '在 Jetson 上把工业相机接到 TensorRT 推理，再把检测框还原到原图。我会拆开采集、预处理、推理和后处理看耗时，定位掉帧和坐标偏移发生在哪一步。',
+    flow: ['Camera · 工业相机', 'Inference · TensorRT', 'Geometry · 坐标反算'],
+    cases: ['jetson-industrial', 'qpc-yolo26'],
+    evidence: { value: '7.9 ms', context: 'Jetson Orin NX Super · TensorRT FP16 纯引擎耗时' },
+  },
+  {
+    domain: 'embedded',
+    claim: '在 K230 上实现图像采集、实时检测和串口通信。从 2025 年电赛的现场触屏调参，到 2026 年的钢球跟踪、拆粘包处理与无线视频回放。',
+    flow: ['Capture · 板载采集', 'Tracking · 位置与速度', 'UART · 主控联调'],
+    cases: ['steel-ball-2026', 'aim-k230'],
+    evidence: { value: '省二 · 省三', context: '2025 电赛 E 题、2026 电赛 H 题 · 四川赛区' },
+  },
+  {
+    domain: 'iot',
+    claim: '用 ArkTS 做智能家居设备页和交互原型，梳理从手机、EMQX 到 ESP32 的消息链路与密钥管理。项目推进到了 App 原型与交互，端到端加密联调尚未完成。',
+    flow: ['App · ArkTS', 'Broker · MQTT', 'Device · ESP32'],
+    cases: ['openhomeguard', 'steel-ball-2026'],
+    evidence: { value: '6 个页面', context: 'OpenHomeGuard 鸿蒙端 · 公开展示项目记录' },
+  },
+  {
+    domain: 'robotics',
+    claim: '在 Ubuntu 上联调 ROS1 无人车，串起建图、导航、识题和语音。底盘指令经过独立安全节点，用 Bash 工具管理启动、应急停车和现场日志。',
+    flow: ['Map · SLAM', 'Navigate · move_base', 'Guard · 底盘安全'],
+    cases: ['dual-rover', 'ros-shooter'],
+    evidence: { value: '171.4 s', context: '双车巡航项目 · 主车一次完整实车自测' },
+  },
+  {
+    domain: 'ai',
+    claim: '用 PyTorch 做检测和视觉模型实验，也在 A100 上用自己的小说章节做 LoRA 微调。按章节隔离数据，用控制组拆清实验差异，再决定后续路线。',
+    flow: ['Data · 隔离评测', 'Train · PyTorch / LoRA', 'Evaluate · 对照与消融'],
+    cases: ['clip-tta', 'novel-lora'],
+    evidence: { value: '11.28 pp', context: 'CLIP TTA · ImageNet-V2 两种缓存读写口径的差值' },
+  },
+  {
+    domain: 'software',
+    claim: '设计写作 Agent 的规划、生成与校验流程；用 AI 协作开发 Windows 工具。DeskDock 解决窗口与启动管理，Sentry 做启动自检和配置隔离。',
+    flow: ['Plan · 工具与任务', 'Build · C# / Python / Rust', 'Verify · 校验与回滚'],
+    cases: ['deskdock', 'sentry'],
+    evidence: { value: '约 25 → 14 s', context: 'Sentry · 本机 14 项启动检查的前后自测' },
+  },
+  {
+    domain: 'modeling',
+    claim: '把有观测误差的测向问题写成可验证的集合估计模型，用分支定界给出数值界，并用配对仿真衡量策略改动带来的收益。',
+    flow: ['Formulate · 集合估计', 'Solve · 分支定界', 'Validate · 配对仿真'],
+    cases: ['cumcm-2026-b', 'student-risk'],
+    evidence: { value: '6 / 6 局', context: '数模 B 题 · 赛题平台正式仿真测试全部清除' },
+  },
 ]

@@ -2,21 +2,24 @@
 import Base from '@/layouts/Base.astro'
 import WorkRow from '@/components/WorkRow.astro'
 import { getWorks } from '@/lib/content'
-import { TRACK_LABEL } from '@/config/site'
+import { DOMAIN_LABEL, type Domain } from '@/config/site'
 
 const works = await getWorks()
-const tracks = Object.entries(TRACK_LABEL).filter(([k]) => works.some((w) => w.data.track === k))
+const domains = (Object.keys(DOMAIN_LABEL) as Domain[])
+  .map((k) => ({ k, ...DOMAIN_LABEL[k], n: works.filter((w) => w.data.domains.includes(k)).length }))
+  .filter((d) => d.n > 0)
 ---
 
-<Base title="作品" description="刘烨德的项目复盘：边缘视觉部署、嵌入式竞赛、机器人、软件与数学建模。每个项目写明问题、方案、难点、实测结果和状态。">
+<Base title="作品" description="刘烨德的项目复盘：视觉、嵌入式、物联网、ROS 机器人、深度学习、AI 开发与数学建模。每个项目写明问题、方案、难点、实测结果和状态。">
   <section class="wrap page-head">
-    <p class="label"><b>WORKS</b> · {works.length} 个项目</p>
-    <h1>作品</h1>
-    <p class="intro">每个项目按问题、方案、难点、结果来写。数字都标明硬件和口径；还在进行的、暂停的，状态照实标注。</p>
+    <p class="label"><b>WORKS</b> · {works.length} 个项目 · Projects</p>
+    <h1>作品 <span class="h-en" lang="en">Works</span></h1>
+    <p class="intro">从 Jetson 工业视觉到 ROS 无人车和写作 Agent。选一个方向，查看我负责的部分、做过的工程取舍，以及对应的竞赛结果、测量记录或原型进度。</p>
     <div class="filters" role="group" aria-label="按方向筛选">
-      <button type="button" data-f="all" aria-pressed="true">全部</button>
-      {tracks.map(([k, v]) => <button type="button" data-f={k} aria-pressed="false">{v}</button>)}
+      <button type="button" data-f="all" aria-pressed="true">全部 <span lang="en">All</span> <sup>{works.length}</sup></button>
+      {domains.map((d) => <button type="button" data-f={d.k} aria-pressed="false">{d.zh} <span lang="en">{d.en}</span> <sup>{d.n}</sup></button>)}
     </div>
+    <p class="label filter-summary" id="work-summary" aria-live="polite">显示 {works.length} 个项目</p>
   </section>
   <section class="wrap">
     <ol class="rows" id="work-list">
@@ -28,13 +31,24 @@ const tracks = Object.entries(TRACK_LABEL).filter(([k]) => works.some((w) => w.d
 <script>
   const buttons = document.querySelectorAll<HTMLButtonElement>('.filters button')
   const rows = document.querySelectorAll<HTMLElement>('#work-list > li')
-  buttons.forEach((b) =>
-    b.addEventListener('click', () => {
-      const f = b.dataset.f
-      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
-      rows.forEach((r) => (r.hidden = f !== 'all' && r.dataset.track !== f))
-    }),
-  )
+  const summary = document.querySelector('#work-summary')
+  const apply = (domain: string | null) => {
+    const selected = [...buttons].find((button) => button.dataset.f === domain) ?? buttons[0]
+    if (!selected) return
+    const filter = selected.dataset.f ?? 'all'
+    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === selected)))
+    rows.forEach((row) => (row.hidden = filter !== 'all' && !(row.dataset.domains ?? '').split(' ').includes(filter)))
+    if (summary) summary.textContent = `显示 ${[...rows].filter((row) => !row.hidden).length} 个项目`
+  }
+  buttons.forEach((button) => button.addEventListener('click', () => {
+    const url = new URL(location.href)
+    const domain = button.dataset.f ?? 'all'
+    if (domain === 'all') url.searchParams.delete('d')
+    else url.searchParams.set('d', domain)
+    history.replaceState(null, '', url)
+    apply(domain)
+  }))
+  apply(new URLSearchParams(location.search).get('d'))
 </script>
 
 <style>
@@ -44,6 +58,7 @@ const tracks = Object.entries(TRACK_LABEL).filter(([k]) => works.some((w) => w.d
     gap: 8px;
     margin-top: 12px;
   }
+  .filter-summary { margin-top: 8px; }
   .filters button {
     font: inherit;
     font-size: 0.86rem;
@@ -54,6 +69,20 @@ const tracks = Object.entries(TRACK_LABEL).filter(([k]) => works.some((w) => w.d
     border: 1px solid var(--line-strong);
     border-radius: 2px;
     cursor: pointer;
+  }
+  .filters button span {
+    color: var(--ink-3);
+    font-size: 0.74rem;
+  }
+  .filters sup {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    color: var(--ink-3);
+  }
+  .filters button[aria-pressed='true'] span,
+  .filters button[aria-pressed='true'] sup {
+    color: inherit;
+    opacity: 0.7;
   }
   .filters button[aria-pressed='true'] {
     color: var(--bg);

@@ -47,7 +47,7 @@ tests/           单元测试与端到端测试
 - 作品的 `status` 只能是：已完成、进行中、已暂停、历史项目、研究探索。
 - `verified: false` 的作品和 `src/data/timeline.ts` 里 `verified: false` 的荣誉不会出现在网站上。
 - 每个数字都要在 `context` 里写清硬件、数据集和口径。
-- 不写本机路径、局域网地址、联系方式等隐私信息。待确认的条目见 [docs/content-review.md](docs/content-review.md)。
+- 只展示本人确认公开的邮箱、ORCID、GitHub、证件照、公开版简历及部分专业成绩。电话、教务截图、私有项目源码、本机路径和局域网地址不进入发布产物。见 [docs/content-review.md](docs/content-review.md)。
 
 ### 加一篇笔记
 
