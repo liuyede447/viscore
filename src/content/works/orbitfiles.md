@@ -3,6 +3,16 @@ title: OrbitFiles
 subtitle: 本地优先的文件整理工具，模型只给建议，每一步都能撤销
 titleEn: "OrbitFiles, Local-first File Organiser"
 summaryEn: "Rust + Tauri 2 desktop app where the model only proposes; every change runs as a PLAN → PREVIEW → APPLY → UNDO transaction with a crash-safe journal. MIT, 0.1.0-alpha.2."
+summary: "本地优先的 AI 文件整理工具：模型只给建议，每一步操作都能预览、都能撤销。"
+problem: "让大模型直接移动、删除文件很危险，一个错误建议就可能把几百个文件搬错，而且没法恢复。"
+contributions:
+  - "设计 PLAN → PREVIEW → APPLY → UNDO 流程：模型只读元数据，输出类型化操作，经 Rust 校验和用户确认才执行"
+  - "SQLite WAL 事务日志，状态按 PREPARED → RUNNING → COMMITTED 推进，断电后可续跑或回滚"
+  - "FTS5 全文检索、BLAKE3 识别重复文件；模型可接本地 Ollama 或 OpenAI 兼容接口"
+  - "CI 跑 clippy、cargo test、npm test，并在干净环境里测试 MSI 安装包"
+outcome:
+  - "MIT 开源，版本 0.1.0-alpha.2，提供 NSIS 和 MSI 安装包"
+  - "界面支持简体中文与英文"
 period: "2026.08"
 status: completed
 domains: [software]

@@ -16,6 +16,11 @@ const ROUTES = [
   '/works/novel-lora',
   '/works/deskdock',
   '/works/sentry',
+  '/works/knowflow',
+  '/works/orbitfiles',
+  '/works/tinylens',
+  '/works/o2o-audit',
+  '/resume',
   '/research',
   '/garden',
   '/garden/letterbox-coordinate-remap',
@@ -68,19 +73,36 @@ test('public honors are present without conflicting awards or private details', 
   }
 })
 
-test('capability selection links to the matching project filter', async ({ page }) => {
+test('capability card links to the matching project filter', async ({ page }) => {
   await page.goto('/')
-  const selector = page.locator('capability-map')
-  await selector.getByRole('button', { name: /物联网/ }).click()
-  await expect(selector.getByRole('heading', { name: /视觉与部署/ })).toHaveCount(0)
-  await expect(selector.getByRole('link', { name: /OpenHomeGuard/ })).toBeVisible()
-  await selector.getByRole('link', { name: /浏览此方向/ }).click()
+  const card = page.locator('#cap-iot')
+  await expect(card.getByRole('link', { name: /OpenHomeGuard/ })).toBeVisible()
+  await card.locator('.cm-n').click()
   await expect(page).toHaveURL(/\/works\/?\?d=iot$/)
   await expect(page.getByRole('button', { name: /物联网/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#work-list a[href="/works/openhomeguard"]')).toBeVisible()
   await expect(page.locator('#work-list a[href="/works/jetson-industrial"]')).toBeHidden()
   await page.getByRole('button', { name: /全部/ }).click()
-  await expect(page.locator('#work-list a[href="/works/jetson-industrial"]')).toBeVisible()
+  await expect(page.locator('#work-list > li:not([hidden])')).toHaveCount(17)
+})
+
+test('every project page shows the resume-style overview', async ({ page }) => {
+  for (const path of ROUTES.filter((r) => r.startsWith('/works/'))) {
+    await page.goto(path)
+    const ov = page.locator('.overview')
+    for (const label of ['做什么', '解决的问题', '我的工作', '技术栈', '结果']) {
+      await expect(ov.locator('dt', { hasText: label })).toHaveCount(1)
+    }
+    expect(await ov.locator('.pc-out li').count()).toBeGreaterThan(0)
+  }
+})
+
+test('unverified embellishments never come back', async ({ page }) => {
+  for (const path of ['/', '/works', '/works/ros-shooter', '/works/sentry', '/works/deskdock', '/works/openhomeguard', '/resume']) {
+    await page.goto(path)
+    const text = (await page.locator('body').textContent()) ?? ''
+    expect(text).not.toMatch(/112\.5|118\.4|拦截 ?8 次|v1–v14|十四轮|SM4|ESP32-S3|FreeRTOS|13\/13/)
+  }
 })
 
 test('about links the web-safe portrait and public resume', async ({ page, request }) => {

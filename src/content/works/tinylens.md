@@ -3,6 +3,13 @@ title: TinyLens
 subtitle: 读 YOLO 训练产物，回答"模型到底错在哪"
 titleEn: "TinyLens, Detection Error Diagnosis"
 summaryEn: "Reads YOLO training outputs and answers where the model actually fails: mAP and PR comparisons plus TP / FP / FN attribution exports."
+summary: "检测模型诊断工具：读取 YOLO 训练产物，告诉你模型错在哪类、多大的目标上。"
+problem: "训练完通常只看到一个 mAP；比较多次实验、分清漏检和误检要手工翻很多文件。"
+contributions:
+  - "解析多次 YOLO 训练产物，对齐比较 mAP 与 PR 曲线"
+  - "按 TP / FP / FN 拆分错误样本并导出，指导下一轮数据和阈值调整"
+outcome:
+  - "V1.0 完成，用在小目标检测的实验分析里"
 period: "2026.07"
 status: completed
 domains: [vision, software]

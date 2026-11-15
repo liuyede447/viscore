@@ -17,3 +17,4 @@ playwright-report/
 # 本地事实来源映射（含本机路径），只留在本地
 content-sources.local.md
 .env*
+.playwright-mcp/

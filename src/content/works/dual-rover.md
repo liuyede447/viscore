@@ -3,6 +3,18 @@ title: 双车协同视觉巡航
 subtitle: ROS1 无人车：SLAM 导航、题板识别、独立安全节点
 titleEn: "Dual-rover Visual Cruise (ROS1)"
 summaryEn: "A ROS1 Melodic rover system for navigation, board reading, and task stops under a 180 s limit. A separate node gates chassis commands, and a local evaluator verifies model-generated formulas. The main rover finished one full practice run in 171.4 s."
+summary: "两台 ROS1 无人车在 180 s 内完成建图导航、识别墙上算式、停靠任务点并语音播报答案。"
+problem: "时间紧、场地光线复杂，底盘失控或识别出错都会扣分；大模型读题可能算错，陈旧的传感器数据可能让导航误判。"
+contributions:
+  - "参与搭建 Hector SLAM + move_base 全向 DWA 导航，IMU 经 Madgwick 滤波后与里程计融合"
+  - "参与开发独立安全节点：独占底盘 /cmd_vel，指令、激光、轮速、TF 任一超过 0.25 s 未更新即停车"
+  - "识题链路先走本地模板匹配，再调多模态模型，结果交给本地 AST 按有理数复核，不执行模型生成的代码"
+  - "底盘驱动改为串口读取失败就退出、由 launch 拉起，不再发布陈旧里程计"
+  - "在 Ubuntu 上用 Bash 封装启动、练习、急停等子命令，用 v4l2-ctl 锁定相机曝光"
+outcome:
+  - "2026-11-15 主车完整跑通一次全流程，171.4 s（限时 180 s，自测，非官方成绩）"
+  - "主车工程有 90 个测试文件、981 个测试函数（清点数量，未重跑）"
+  - "项目仍在迭代，部分修复还没上车验证"
 period: "2026.09 – 至今"
 status: in-progress
 domains: [robotics, vision]

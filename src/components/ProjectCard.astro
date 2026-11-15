@@ -1,0 +1,270 @@
+---
+/**
+ * 简历式项目卡片：一眼看清做什么、解决什么、我做了什么、用什么技术、结果如何。
+ * variant:
+ *   brief  首页 / 作品列表：摘要 + 前 3 条工作 + 结果，整卡可点进详情
+ *   full   详情页顶部：全部字段，不做外链
+ */
+import Status from './Status.astro'
+import { DOMAIN_LABEL } from '@/config/site'
+import type { Work } from '@/lib/content'
+
+type Props = { work: Work; variant?: 'brief' | 'full'; index?: number }
+const { work, variant = 'brief', index } = Astro.props
+const d = work.data
+const brief = variant === 'brief'
+const contributions = brief ? d.contributions.slice(0, 3) : d.contributions
+const outcome = brief ? d.outcome.slice(0, 2) : d.outcome
+const stack = brief ? d.stack.slice(0, 8) : d.stack
+const more = brief ? d.contributions.length - contributions.length : 0
+const href = `/works/${work.id}`
+const Tag = brief ? 'a' : 'div'
+---
+
+<article class={`pc pc-${variant}`} data-domains={d.domains.join(' ')}>
+  <Tag class="pc-inner" {...(brief ? { href } : {})}>
+    {brief && (
+    <header class="pc-head">
+      <div class="pc-meta">
+        {index !== undefined && <span class="pc-idx mono">{String(index + 1).padStart(2, '0')}</span>}
+        <span class="pc-dom">{d.domains.map((k) => DOMAIN_LABEL[k].zh).join(' / ')}</span>
+        <Status status={d.status} />
+        {d.award && <span class="pc-award">{d.award}</span>}
+      </div>
+      <h3 class="pc-title">{d.title}</h3>
+      {d.titleEn && <p class="pc-en" lang="en">{d.titleEn}</p>}
+      <p class="pc-role mono">
+        <span>{d.role}</span>
+        {d.team && <span>{d.team}</span>}
+        <span>{d.period}</span>
+      </p>
+    </header>
+    )}
+
+    <dl class="pc-body">
+      <div class="pc-row">
+        <dt>做什么<small lang="en">What</small></dt>
+        <dd>{d.summary}</dd>
+      </div>
+      <div class="pc-row">
+        <dt>解决的问题<small lang="en">Problem</small></dt>
+        <dd>{d.problem}</dd>
+      </div>
+      <div class="pc-row">
+        <dt>我的工作<small lang="en">Built</small></dt>
+        <dd>
+          <ul class="pc-list">
+            {contributions.map((c) => <li>{c}</li>)}
+          </ul>
+          {more > 0 && <span class="pc-more mono">另有 {more} 项，见详情</span>}
+        </dd>
+      </div>
+      <div class="pc-row">
+        <dt>技术栈<small lang="en">Stack</small></dt>
+        <dd><ul class="tags">{stack.map((s) => <li>{s}</li>)}</ul></dd>
+      </div>
+      <div class="pc-row pc-out">
+        <dt>结果<small lang="en">Outcome</small></dt>
+        <dd>
+          <ul class="pc-list">
+            {outcome.map((o) => <li>{o}</li>)}
+          </ul>
+        </dd>
+      </div>
+    </dl>
+
+    {brief && <span class="pc-go mono" aria-hidden="true">查看完整复盘 →</span>}
+  </Tag>
+</article>
+
+<style>
+  .pc {
+    background: var(--bg);
+  }
+  .pc-inner {
+    position: relative;
+    display: grid;
+    gap: 20px;
+    height: 100%;
+    padding: clamp(20px, 2.4vw, 30px);
+    color: inherit;
+    text-decoration: none;
+  }
+  a.pc-inner {
+    transition: background 0.25s;
+  }
+  a.pc-inner::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 0.35s var(--ease);
+  }
+  a.pc-inner:hover,
+  a.pc-inner:focus-visible {
+    background: var(--bg-raise);
+  }
+  a.pc-inner:hover::before,
+  a.pc-inner:focus-visible::before {
+    transform: scaleY(1);
+  }
+  .pc-head {
+    display: grid;
+    gap: 6px;
+  }
+  .pc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 0.74rem;
+  }
+  .pc-idx {
+    color: var(--accent);
+  }
+  .pc-dom {
+    color: var(--ink-3);
+    letter-spacing: 0.04em;
+  }
+  .pc-award {
+    padding: 2px 8px;
+    border: 1px solid color-mix(in srgb, var(--warm) 55%, transparent);
+    color: var(--warm);
+    border-radius: 2px;
+  }
+  .pc-title {
+    margin-top: 4px;
+    font-size: var(--step-1);
+    line-height: 1.3;
+  }
+  a.pc-inner:hover .pc-title {
+    color: var(--accent);
+  }
+  .pc-en {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+  .pc-role {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    font-size: 0.74rem;
+    color: var(--ink-2);
+  }
+  .pc-role span + span::before {
+    content: '·';
+    margin: 0 8px;
+    color: var(--ink-3);
+  }
+  .pc-body {
+    margin: 0;
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .pc-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .pc-row:last-child {
+    border-bottom: 0;
+  }
+  dt {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    display: grid;
+    align-content: start;
+    gap: 2px;
+  }
+  dt small {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 400;
+    color: var(--ink-3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  dd {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--ink);
+    min-width: 0;
+  }
+  .pc-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 4px;
+  }
+  .pc-list li {
+    position: relative;
+    padding-left: 14px;
+  }
+  .pc-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.78em;
+    width: 6px;
+    height: 1px;
+    background: var(--accent);
+  }
+  .pc-out dd {
+    color: var(--ink);
+  }
+  .pc-out .pc-list li::before {
+    background: var(--warm);
+    height: 6px;
+    width: 6px;
+    top: 0.62em;
+    border-radius: 50%;
+  }
+  .pc-more {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+  .pc-go {
+    justify-self: start;
+    font-size: 0.76rem;
+    color: var(--accent);
+    align-self: end;
+  }
+  .pc-full .pc-inner {
+    padding: 0;
+  }
+  .pc-full .pc-row {
+    grid-template-columns: 120px 1fr;
+    padding: 16px 0;
+  }
+  .pc-full dd {
+    font-size: 0.98rem;
+  }
+  @media (max-width: 640px) {
+    .pc-row,
+    .pc-full .pc-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    dt {
+      grid-auto-flow: column;
+      justify-content: start;
+      align-items: baseline;
+      gap: 8px;
+    }
+  }
+</style>

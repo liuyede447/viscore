@@ -3,6 +3,16 @@ title: CLIP 测试时适应的读写时序
 subtitle: 免训练在线 TTA：先更新还是先预测，差距从哪来
 titleEn: "Read/Write Order in Training-free CLIP Test-time Adaptation"
 summaryEn: "Across 8 benchmarks and 3 backbones, updating the cache before predicting beats predicting first by 11.28 pp on ImageNet-V2. A REFRESH control that refreshes the read-out without self-writing stays within 0.02 pp of predict-first, so the gap comes from the test sample writing itself into the cache, not from a better method."
+summary: "研究免训练的 CLIP 在线测试时适应：“先更新缓存再预测”为什么比“先预测”高这么多。"
+problem: "同一方法，先更新（UF）往往比先预测（PF）高出许多，常见解释是读出混合更好；这个解释是否成立，没有受控实验回答过。"
+contributions:
+  - "搭建 8 个数据集 × 3 种骨干（CLIP B/16、CLIP L/14、SigLIP）的评测环境，全部数据校验通过"
+  - "复现基线：EuroSAT 零样本 42.11%，与 TPT 论文的 42.01% 一致"
+  - "设计 REFRESH 对照，把“读出刷新”和“当前样本自写入”拆开"
+  - "试验五条方法改进路线，按预设判据如实判定未通过，再转向评测问题"
+outcome:
+  - "ImageNet-V2 上 UF − PF = +11.28 pp，而 REFRESH 与 PF 相差 ≤ 0.02 pp：差距来自样本自写入"
+  - "研究进行中，尚无稿件"
 period: "2026.10 – 至今"
 status: exploration
 domains: [ai, vision]

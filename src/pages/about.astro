@@ -2,18 +2,11 @@
 import Base from '@/layouts/Base.astro'
 import { visibleTimeline } from '@/data/timeline'
 import { SITE } from '@/config/site'
+import { COURSES as courses } from '@/data/courses'
 
 const timeline = visibleTimeline()
 const KIND: Record<string, string> = { education: '教育', award: '荣誉', role: '任职', certificate: '证书', milestone: '节点' }
 const kinds = [...new Set(timeline.map((t) => t.kind))]
-const courses = [
-  { title: '计算机网络', en: 'Computer Networks', score: 99 },
-  { title: '电子技术基础课程设计', en: 'Electronics Design Project', score: 94 },
-  { title: '电路分析与电子线路（1）', en: 'Circuit Analysis and Electronics I', score: 91 },
-  { title: '高等数学（1、2）', en: 'Advanced Mathematics I & II', score: 90 },
-  { title: '数字逻辑与系统设计', en: 'Digital Logic and System Design', score: 87 },
-  { title: '面向对象程序设计', en: 'Object-Oriented Programming', score: 85 },
-]
 ---
 
 <Base title="关于" description="刘烨德，四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。教育、经历、荣誉与技术能力。">
@@ -74,16 +67,23 @@ const courses = [
   <section class="wrap section-tight">
     <div class="section-head">
       <h2>部分专业课程 <span class="h-en" lang="en">Selected Coursework</span></h2>
-      <span class="label">百分制 / 100</span>
+      <span class="label">百分制 · 节选与方向相关的课程</span>
     </div>
-    <dl class="courses">
-      {courses.map((course) => (
-        <div>
-          <dt>{course.title}<small lang="en">{course.en}</small></dt>
-          <dd class="mono">{course.score}</dd>
-        </div>
+    <div class="course-groups">
+      {courses.map((g) => (
+        <section class="cg">
+          <h3 class="label">{g.group}</h3>
+          <dl class="courses">
+            {g.items.map((c) => (
+              <div>
+                <dt>{c.title}<small lang="en">{c.en} · {c.credit} 学分 · {c.term}</small></dt>
+                <dd class="mono">{c.score}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       ))}
-    </dl>
+    </div>
   </section>
 </Base>
 
@@ -232,5 +232,17 @@ const courses = [
     .tl-date {
       font-size: 0.7rem;
     }
+  }
+  .course-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 28px 40px;
+  }
+  .cg .courses {
+    grid-template-columns: 1fr;
+  }
+  .cg h3 {
+    margin-bottom: 8px;
+    font-size: 0.74rem;
   }
 </style>

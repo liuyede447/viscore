@@ -1,164 +1,188 @@
 ---
+/**
+ * 能力地图：七个方向平铺成网格（不做横向滑动、不做标签页）。
+ * 每张卡：能做到什么 → 工作链路 → 技术栈 → 代表结果 → 证据项目。
+ * 证据项目按作品的 domains 字段自动关联。
+ */
 import { CAPABILITIES } from '@/data/skills'
 import { DOMAIN_LABEL } from '@/config/site'
 import { getWorks } from '@/lib/content'
 
 const works = await getWorks()
-const panels = CAPABILITIES.map((c, i) => {
-  const related = works.filter((work) => work.data.domains.includes(c.domain))
-  return {
-    ...c,
-    ...DOMAIN_LABEL[c.domain],
-    number: String(i + 1).padStart(2, '0'),
-    count: related.length,
-    projects: c.cases.flatMap((id) => works.find((work) => work.id === id) ?? []),
-  }
-})
+const cards = CAPABILITIES.map((c, i) => {
+  const inDomain = works.filter((w) => w.data.domains.includes(c.domain))
+  const first = c.cases.flatMap((id) => inDomain.find((w) => w.id === id) ?? [])
+  const ev = [...first, ...inDomain.filter((w) => !c.cases.includes(w.id))]
+  return { ...c, ...DOMAIN_LABEL[c.domain], ch: String(i + 1).padStart(2, '0'), ev }
+}).filter((c) => c.ev.length > 0)
 ---
 
-<capability-map class="cap-map">
-  <div class="cap-selector" role="group" aria-label="选择能力方向" hidden>
-    {panels.map((c, i) => (
-      <button type="button" aria-controls={`cap-${c.domain}`} aria-pressed={i === 0 ? 'true' : 'false'}>
-        <span class="cap-no mono">{c.number}</span>
-        <span>{c.zh}<small lang="en">{c.en}</small></span>
-        <span class="cap-count mono" aria-hidden="true">{c.count}</span>
-      </button>
-    ))}
-  </div>
-
-  <div class="cap-panels">
-    {panels.map((c) => (
-      <section class="cap-panel" id={`cap-${c.domain}`} aria-labelledby={`title-${c.domain}`}>
-        <div class="cap-detail">
-          <div class="cap-heading">
-            <p class="label">CAPABILITY / {c.number}</p>
-            <h3 id={`title-${c.domain}`}>{c.zh} <small lang="en">{c.en}</small></h3>
-            <p class="cap-claim">{c.claim}</p>
-          </div>
-          <div class="cap-proof">
-            <p class="label">FIELD NOTE / 工程记录</p>
-            <p class="cap-value mono">{c.evidence.value}</p>
-            <p>{c.evidence.context}</p>
-          </div>
-        </div>
-        <ol class="cap-flow" aria-label="典型工程链路">
-          {c.flow.map((step) => <li>{step}</li>)}
-        </ol>
-        <div class="cap-cases">
-          {c.projects.map((w) => (
-            <a class="cap-case" href={`/works/${w.id}`}>
-              <span>{w.data.title}</span>
-              <small lang="en">{w.data.titleEn}</small>
-              <span class="cap-arrow" aria-hidden="true">↗</span>
-            </a>
+<ol class="cmap">
+  {
+    cards.map((c) => (
+      <li class="cm" id={`cap-${c.domain}`}>
+        <header class="cm-head">
+          <span class="cm-ch mono">CH {c.ch}</span>
+          <h3>
+            {c.zh} <span lang="en">{c.en}</span>
+          </h3>
+          <a class="cm-n mono" href={`/works?d=${c.domain}`}>
+            {c.ev.length} 个项目 →
+          </a>
+        </header>
+        <p class="cm-claim">{c.claim}</p>
+        <ol class="cm-flow" aria-label="工作链路">
+          {c.flow.map((f) => (
+            <li>{f}</li>
           ))}
-        </div>
-        <a class="more cap-all" href={`/works?d=${c.domain}`}>浏览此方向的 {c.count} 个项目</a>
-      </section>
-    ))}
-  </div>
-</capability-map>
-
-<script>
-  class CapabilityMap extends HTMLElement {
-    connectedCallback() {
-      const selector = this.querySelector<HTMLElement>('.cap-selector')
-      const buttons = [...this.querySelectorAll<HTMLButtonElement>('button[aria-controls]')]
-      const panels = [...this.querySelectorAll<HTMLElement>('.cap-panel')]
-      const select = (index: number) => {
-        buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
-        panels.forEach((panel, i) => (panel.hidden = i !== index))
-      }
-      if (!selector || !buttons.length) return
-      select(0)
-      selector.hidden = false
-      buttons.forEach((button, i) => button.addEventListener('click', () => select(i)))
-    }
+        </ol>
+        <ul class="tags">
+          {c.stack.map((s) => (
+            <li>{s}</li>
+          ))}
+        </ul>
+        <p class="cm-result">
+          <b class="mono">{c.evidence.value}</b>
+          <span>{c.evidence.context}</span>
+        </p>
+        <p class="cm-ev">
+          <span class="label">项目</span>
+          {c.ev.slice(0, 4).map((w) => (
+            <a href={`/works/${w.id}`}>{w.data.title}</a>
+          ))}
+        </p>
+      </li>
+    ))
   }
-
-  customElements.define('capability-map', CapabilityMap)
-</script>
+</ol>
 
 <style>
-  .cap-map { display: block; }
-  .cap-map:has(.cap-selector:not([hidden])) {
+  .cmap {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: grid;
-    grid-template-columns: minmax(170px, 0.28fr) 1fr;
-    border: 1px solid var(--line-strong);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
   }
-  .cap-selector { background: var(--bg-raise); border-right: 1px solid var(--line-strong); }
-  .cap-selector button {
+  .cm {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    padding: 24px;
+    background: var(--bg);
+    transition: background 0.25s;
+  }
+  .cm::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 2px;
+    width: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease);
+  }
+  .cm:hover {
+    background: var(--bg-raise);
+  }
+  .cm:hover::before,
+  .cm:focus-within::before {
+    transform: scaleX(1);
+  }
+  .cm-head {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    align-items: center;
-    width: 100%;
     gap: 12px;
-    text-align: left;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    background: transparent;
-    color: var(--ink-2);
-    padding: 13px 14px;
-    font: inherit;
-    font-size: 0.89rem;
-    cursor: pointer;
+    align-items: baseline;
   }
-  .cap-selector button:hover { background: var(--surface); }
-  .cap-selector button[aria-pressed='true'] {
-    color: var(--ink);
-    background: var(--accent-dim);
-    box-shadow: inset 3px 0 0 var(--accent);
+  .cm-ch {
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 0.06em;
   }
-  small { display: block; color: var(--ink-2); font-size: 0.72rem; font-weight: 400; }
-  .cap-no, .cap-count { font-size: 0.72rem; color: var(--accent); }
-  .cap-panel {
-    display: grid;
-    gap: clamp(14px, 3vw, 24px);
-    padding: clamp(16px, 3.5vw, 38px);
-    background: linear-gradient(145deg, var(--bg-raise), var(--bg) 75%);
+  .cm h3 {
+    font-size: 1.12rem;
   }
-  .cap-panel + .cap-panel { border-top: 1px solid var(--line-strong); }
-  .cap-detail { display: grid; grid-template-columns: 1.2fr minmax(0, 0.8fr); gap: 20px; align-items: start; }
-  .cap-heading { display: grid; gap: 8px; }
-  h3 { line-height: 1.3; font-size: var(--step-2); }
-  h3 small { margin-block-start: 4px; font-family: var(--font-mono); }
-  .cap-claim { color: var(--ink-2); font-size: 0.95rem; }
-  .cap-proof { border-left: 2px solid var(--accent); background: var(--accent-dim); padding: 12px 15px; }
-  .cap-proof p:last-child { color: var(--ink-2); font-size: 0.81rem; }
-  .cap-value { color: var(--accent); font-size: clamp(1.08rem, 2.4vw, 1.8rem); margin-block: 3px; }
-  .cap-flow, .cap-cases { display: grid; gap: 8px; }
-  .cap-flow { grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; }
-  .cap-flow li {
-    border-top: 1px solid var(--line-strong);
-    padding: 8px 0;
-    font-size: 0.79rem;
-    color: var(--ink-2);
+  .cm h3 span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--ink-3);
+    margin-left: 4px;
   }
-  .cap-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cap-case {
-    display: grid;
-    position: relative;
-    align-content: start;
-    gap: 3px;
-    padding: 12px 32px 12px 12px;
-    border: 1px solid var(--line-strong);
-    background: var(--bg-raise);
+  .cm-n {
+    font-size: 0.72rem;
+    color: var(--ink-3);
     text-decoration: none;
-    font-size: 0.94rem;
+    white-space: nowrap;
   }
-  .cap-case:hover { border-color: var(--accent); }
-  .cap-arrow { position: absolute; top: 8px; right: 11px; color: var(--accent); }
-  .cap-all { justify-self: start; }
-  @media (max-width: 760px) {
-    .cap-map:has(.cap-selector:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
-    .cap-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-right: 0; }
-    .cap-selector button { border-right: 1px solid var(--line); padding: 9px; gap: 7px; }
-    .cap-detail { grid-template-columns: 1fr; gap: 14px; }
+  .cm-n:hover {
+    color: var(--accent);
   }
-  @media (max-width: 460px) {
-    .cap-cases { grid-template-columns: 1fr; }
-    .cap-flow { gap: 5px; }
-    .cap-flow li { font-size: 0.72rem; }
+  .cm-claim {
+    color: var(--ink);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+  .cm-flow {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-2);
+  }
+  .cm-flow li {
+    padding: 3px 8px;
+    border: 1px solid var(--line-strong);
+  }
+  .cm-flow li + li {
+    position: relative;
+    margin-left: 18px;
+  }
+  .cm-flow li + li::before {
+    content: '→';
+    position: absolute;
+    left: -15px;
+    color: var(--accent);
+  }
+  .cm-result {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .cm-result b {
+    color: var(--warm);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .cm-result span {
+    color: var(--ink-3);
+    font-size: 0.78rem;
+  }
+  .cm-ev {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    font-size: 0.84rem;
+  }
+  .cm-ev a {
+    color: var(--ink-2);
+  }
+  .cm-ev a:hover {
+    color: var(--accent);
   }
 </style>

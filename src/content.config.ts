@@ -23,6 +23,11 @@ const works = defineCollection({
     domains: z.array(z.enum(WORK_DOMAIN)).min(1),
     titleEn: z.string().optional(),
     summaryEn: z.string().optional(),
+    /** 简历式四段：做什么 / 解决的问题 / 我的工作 / 结果。必填，缺一项构建失败 */
+    summary: z.string().min(10),
+    problem: z.string().min(10),
+    contributions: z.array(z.string()).min(1),
+    outcome: z.array(z.string()).min(1),
     role: z.string(),
     team: z.string().optional(),
     stack: z.array(z.string()),

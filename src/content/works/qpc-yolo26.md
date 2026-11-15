@@ -3,6 +3,18 @@ title: QPC-YOLO26 无人机小目标检测
 subtitle: 不改网络结构的定位损失加权，加一套 Jetson 三档功耗基准
 titleEn: "QPC-YOLO26: Small-object Detection for Drone Imagery"
 summaryEn: "A localisation-loss weighting that leaves the YOLO architecture unchanged, plus a three-power-mode Jetson benchmark: 47.98 FPS and 23.85 ms P95 at MAXN on Orin Nano Super, best efficiency 5.51 FPS/W at 15 W."
+summary: "面向无人机航拍小目标，在不改 YOLO26n 网络结构的前提下做质量感知的定位损失加权，并在 Jetson Orin Nano Super 上做三档功耗基准。"
+problem: "航拍图里大量目标小于 32×32 像素，几个像素的偏移就让 IoU 剧烈变化；端侧算力和功耗紧，改检测头、加分支代价太高。"
+contributions:
+  - "设计运行时替换的定位损失加权，推理拓扑不变，端侧部署无需重新适配"
+  - "自写 32 px 以下小目标专属指标脚本，做置信度阈值 × NMS IoU 网格标定"
+  - "补做 UAVDT 迁移实验和 YOLO11n 对照，没有增益的场景照实记录"
+  - "在 Orin Nano Super 上测 15 W / 25 W / MAXN 三档的延迟、P95、功耗与能效"
+  - "拆解 22 ms 端到端耗时，定位出约 8.3 ms 的 Python 封装开销"
+outcome:
+  - "MAXN 档 47.98 FPS，P95 23.85 ms（FP16，225 张图，计时 500 次）"
+  - "15 W 档能效 5.51 FPS/W"
+  - "代码在 GitHub 开源"
 period: "2026.03 – 2026.05"
 status: exploration
 domains: [vision, ai]

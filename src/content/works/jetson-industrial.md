@@ -3,6 +3,18 @@ title: 工业相机实时检测链路
 subtitle: 海康 USB3 工业相机 → TensorRT FP16 → 原图坐标，全程 C++
 titleEn: "Real-time Industrial Camera Detection Pipeline"
 summaryEn: "A C++ pipeline from a Hikvision USB3 industrial camera to TensorRT FP16 inference and back to source-image coordinates on a Jetson Orin NX Super; the engine alone runs in 7.9 ms (trtexec)."
+summary: "在 Jetson Orin NX Super 上用 C++ 搭一条工业相机实时检测链路：取流 → 预处理 → TensorRT 推理 → 坐标回映 → 画框。"
+problem: "工业相机不是 UVC 设备，OpenCV 打不开；Python 原型离长时间稳定运行的端侧系统差很远，检测框还要从 640×640 灰边图准确换算回 1440×1080 原图。"
+contributions:
+  - "刷写 JetPack 6.2，配置 CUDA 与 Docker GPU 运行时，从零搭好端侧环境"
+  - "基于海康 MVS SDK 用 C++ 写取流模块，相机帧直接进 OpenCV Mat"
+  - "YOLOv8-face 导出 ONNX，在目标板上用 trtexec 生成 FP16 引擎"
+  - "实现 letterbox 预处理与坐标反算，定位并修复“padding / scale 顺序”和“按通道读输出张量”两个导致框偏移的错误"
+  - "排查容器内 torchvision 被覆盖导致 CUDA NMS 缺失的问题，锁定与 JetPack 匹配的版本"
+outcome:
+  - "TensorRT FP16 纯引擎推理 7.9 ms（trtexec 口径）"
+  - "取流到画框的整条链路在 C++ 中实时运行"
+  - "剖析出瓶颈在 CPU 预处理而不在引擎，下一步迁到 GPU 并拆成流水线"
 period: "2026.07 – 2026.08"
 status: completed
 domains: [vision, ai]

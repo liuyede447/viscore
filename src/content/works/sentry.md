@@ -3,6 +3,15 @@ title: Sentry 哨兵
 subtitle: Claude Code 多账号配置隔离 + 启动前环境自检，检查不过就不启动
 titleEn: "Sentry, a Fail-closed Launcher for Claude Code"
 summaryEn: "Keeps each account's config in its own snapshot, runs 14 pre-launch environment checks (cut from about 25 s to about 14 s), refuses to launch if any critical check fails, and keeps a watchdog running while the client is open."
+summary: "Claude Code 多账号启动器：每个账号配置隔离，启动前跑 14 项环境自检，检查不过就不启动。"
+problem: "同一台电脑用多个账号，手动切换容易串号；用错配置启动后，事后很难发现。"
+contributions:
+  - "每个账号的配置与凭证存成独立快照，切换时整体替换"
+  - "14 项启动前检查，关键项失败即阻断；运行期守护进程定期复查"
+  - "用 Python socket / struct 按 RFC 5389 手写 STUN 报文，不引入浏览器自动化依赖"
+  - "Windows 端用 PowerShell + WPF + C# 写启动器"
+outcome:
+  - "14 项检查耗时从约 25 s 降到约 14 s（本机自测）"
 period: "2026"
 status: completed
 domains: [software, ai]

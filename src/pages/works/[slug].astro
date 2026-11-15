@@ -2,6 +2,7 @@
 import { render } from 'astro:content'
 import Base from '@/layouts/Base.astro'
 import Status from '@/components/Status.astro'
+import ProjectCard from '@/components/ProjectCard.astro'
 import { getWorks } from '@/lib/content'
 import { DOMAIN_LABEL } from '@/config/site'
 
@@ -35,10 +36,6 @@ const toc = headings.filter((h) => h.depth === 2)
       {d.summaryEn && <p class="w-sum-en" lang="en">{d.summaryEn}</p>}
       <dl class="w-facts">
         <div><dt class="label">角色</dt><dd>{d.role}{d.team && ` · ${d.team}`}</dd></div>
-        <div>
-          <dt class="label">技术</dt>
-          <dd><ul class="tags">{d.stack.map((s) => <li>{s}</li>)}</ul></dd>
-        </div>
         {
           d.links.length > 0 && (
             <div>
@@ -55,6 +52,13 @@ const toc = headings.filter((h) => h.depth === 2)
         }
       </dl>
     </header>
+
+    <div class="wrap">
+      <section class="overview" aria-labelledby="ov-h">
+        <h2 id="ov-h" class="label"><b>OVERVIEW</b> · 项目概览</h2>
+        <ProjectCard work={work} variant="full" />
+      </section>
+    </div>
 
     {
       d.metrics.length > 0 && (
@@ -100,6 +104,17 @@ const toc = headings.filter((h) => h.depth === 2)
 </Base>
 
 <style>
+  .overview {
+    display: grid;
+    gap: 8px;
+    margin-top: 36px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line-strong);
+  }
+  .overview h2 {
+    font-size: 0.74rem;
+    margin-top: 16px;
+  }
   .w-head {
     padding-block: clamp(40px, 7vw, 88px) 40px;
     display: grid;

@@ -3,6 +3,16 @@ title: 学生学业风险预警
 subtitle: 中国大学生服务外包创新创业大赛 A14 · 学生画像与可解释预警
 titleEn: "Student Academic Risk Early Warning"
 summaryEn: "A 139-feature student-by-semester panel built from 27 tables, a tuned blend model reaching AUC 0.9307 on a stratified 30% holdout, and SHAP explanations for each alert. West China regional 3rd prize."
+summary: "服务外包 A14：用学生多学期数据构建画像，预测学业风险，并为每条预警给出可解释的原因。"
+problem: "原始数据分散在 27 张表里；预警不光要准，还要能告诉老师“为什么这个学生有风险”。"
+contributions:
+  - "参与把 27 张表整理成学生 × 学期纵向面板，构造 139 维特征"
+  - "参与模型调优与融合，得到最终的 Blend-TopTuned 模型"
+  - "用 SHAP 给每条预警输出主要影响因素"
+outcome:
+  - "获西部赛区三等奖"
+  - "按学生分层的 30% 留出集上 AUC 0.9307、PR-AUC 0.9364"
+  - "代码在 GitHub 公开"
 period: "2026.03 – 2026.05"
 status: completed
 domains: [ai, modeling]

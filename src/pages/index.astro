@@ -2,18 +2,17 @@
 import Base from '@/layouts/Base.astro'
 import Avatar from '@/islands/Avatar.tsx'
 import TimingStrip from '@/components/TimingStrip.astro'
-import WorkRow from '@/components/WorkRow.astro'
+import ProjectCard from '@/components/ProjectCard.astro'
 import CapabilityMap from '@/components/CapabilityMap.astro'
-import Observatory from '@/components/Observatory.astro'
-import Status from '@/components/Status.astro'
 import { getNotes, getWorks, formatDate } from '@/lib/content'
 import { RESEARCH } from '@/data/research'
 import { SITE } from '@/config/site'
+import { visibleTimeline } from '@/data/timeline'
 
 const works = await getWorks()
-const featuredIds = ['jetson-industrial', 'dual-rover', 'steel-ball-2026', 'openhomeguard', 'clip-tta', 'deskdock', 'cumcm-2026-b']
+const featuredIds = ['jetson-industrial', 'ros-shooter', 'steel-ball-2026', 'dual-rover', 'openhomeguard', 'qpc-yolo26', 'cumcm-2026-b', 'sentry']
 const featured = featuredIds.flatMap((id) => works.find((w) => w.id === id) ?? [])
-const active = works.filter((w) => w.data.status === 'in-progress')
+const honors = visibleTimeline().filter((t) => t.kind === 'award' && t.level !== '校级')
 const notes = (await getNotes()).slice(0, 3)
 
 // 首页小星座图：确定性抖动，构建时生成
@@ -31,7 +30,6 @@ const dots = Array.from({ length: 16 }, (_, n) => {
 ---
 
 <Base>
-  <Observatory />
   <section class="hero graticule">
     <div class="wrap hero-grid">
       <div class="hero-copy">
@@ -40,17 +38,19 @@ const dots = Array.from({ length: 16 }, (_, n) => {
           <span class="hero-name">刘烨德</span>
           <span class="hero-en mono">Liu Yede</span>
         </h1>
-        <p class="hero-sub" lang="en">Computer Vision · Embedded Systems · Applied AI</p>
+        <p class="hero-sub">视觉 · 嵌入式 · 物联网 · ROS / Linux · 深度学习 · AI 开发</p>
+        <p class="hero-sub-en mono" lang="en">Computer Vision · Embedded · IoT · ROS / Linux · Deep Learning · AI-built Software</p>
         <p class="hero-lead">
-          四川师范大学通信工程本科。我把检测模型部署到 Jetson 和 K230，在 Linux 上联调 ROS 无人车，也做鸿蒙物联网原型、写作 Agent 和 Windows 工具。
+          四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。把检测模型部署到 Jetson 和 K230，在 Ubuntu 上联调 ROS 无人车，用 ArkTS + ESP32 做加密的物联网控制，也做大模型微调实验，并用 AI 编程工具写每天在用的桌面软件。
         </p>
         <ul class="hero-chips">
           <li><b>7.9 ms</b> Jetson TensorRT 纯推理</li>
           <li><b>171.4 s</b> ROS 巡航主车自测</li>
           <li><b>省二 · 省三</b> 电赛四川赛区</li>
+          <li><b>国赛优秀奖 ×2</b> 机器人及人工智能大赛</li>
         </ul>
         <div class="hero-cta">
-          <a class="btn btn-primary" href="#capabilities">按能力看作品 ↓</a>
+          <a class="btn btn-primary" href="#projects">看代表项目 ↓</a>
           <a class="btn" href={SITE.resume} download>简历 PDF ↓</a>
         </div>
       </div>
@@ -71,45 +71,33 @@ const dots = Array.from({ length: 16 }, (_, n) => {
     <CapabilityMap />
   </section>
 
-  {
-    active.length > 0 && (
-      <section class="section now">
-        <div class="wrap">
-          <div class="section-head">
-            <h2>正在进行</h2>
-            <span class="label">
-              <b>LIVE</b> · 状态如实标注
-            </span>
-          </div>
-          <ul class="now-list">
-            {active.map((w) => (
-              <li>
-                <a href={`/works/${w.id}`}>
-                  <Status status={w.data.status} />
-                  <span class="now-title">{w.data.title}</span>
-                  <span class="now-sub">{w.data.subtitle}</span>
-                  {w.data.metrics[0] && (
-                    <span class="now-m mono">
-                      {w.data.metrics[0].value} · {w.data.metrics[0].label}
-                    </span>
-                  )}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    )
-  }
-
-  <section class="section">
+  <section class="section honors-band" aria-labelledby="hon-h">
     <div class="wrap">
       <div class="section-head">
-        <h2>精选案例 <span class="h-en" lang="en">Selected Work</span></h2>
-        <a class="more" href="/works">全部 {works.length} 项</a>
+        <h2 id="hon-h">竞赛与荣誉 <span class="h-en" lang="en">Honors</span></h2>
+        <a class="more" href="/about">经历与课程</a>
       </div>
-      <ol class="rows">
-        {featured.map((w, i) => <WorkRow work={w} index={i} />)}
+      <ul class="honors">
+        {honors.map((h) => (
+          <li>
+            <span class="hn-level mono">{h.level}</span>
+            <span class="hn-title">{h.href ? <a href={h.href}>{h.title}</a> : h.title}</span>
+            {h.detail && <span class="hn-detail">{h.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="projects">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>代表项目 <span class="h-en" lang="en">Selected Projects</span></h2>
+        <a class="more" href="/works">全部 {works.length} 个项目</a>
+      </div>
+      <p class="sec-intro">按简历的写法：做什么、解决的问题、我的工作、技术栈、结果。点卡片看完整复盘。</p>
+      <ol class="cards">
+        {featured.map((w, i) => <li><ProjectCard work={w} index={i} /></li>)}
       </ol>
     </div>
   </section>
@@ -186,6 +174,66 @@ const dots = Array.from({ length: 16 }, (_, n) => {
 </Base>
 
 <style>
+  .hero-sub-en {
+    margin-top: -6px;
+    font-size: 0.74rem;
+    color: var(--ink-3);
+    letter-spacing: 0.03em;
+  }
+  .sec-intro {
+    margin: -8px 0 24px;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+  }
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .cards > li {
+    display: grid;
+  }
+  .honors {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .honors li {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 2px 14px;
+    padding: 16px 20px;
+    background: var(--bg);
+  }
+  .hn-level {
+    grid-row: span 2;
+    align-self: start;
+    font-size: 0.7rem;
+    color: var(--warm);
+    padding-top: 3px;
+  }
+  .hn-title {
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .hn-title a {
+    color: inherit;
+  }
+  .hn-detail {
+    color: var(--ink-3);
+    font-size: 0.82rem;
+  }
   .hero {
     border-bottom: 1px solid var(--line);
     padding-top: clamp(24px, 5vw, 56px);

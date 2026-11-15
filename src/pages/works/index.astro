@@ -1,6 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro'
-import WorkRow from '@/components/WorkRow.astro'
+import ProjectCard from '@/components/ProjectCard.astro'
 import { getWorks } from '@/lib/content'
 import { DOMAIN_LABEL, type Domain } from '@/config/site'
 
@@ -14,7 +14,7 @@ const domains = (Object.keys(DOMAIN_LABEL) as Domain[])
   <section class="wrap page-head">
     <p class="label"><b>WORKS</b> · {works.length} 个项目 · Projects</p>
     <h1>作品 <span class="h-en" lang="en">Works</span></h1>
-    <p class="intro">从 Jetson 工业视觉到 ROS 无人车和写作 Agent。选一个方向，查看我负责的部分、做过的工程取舍，以及对应的竞赛结果、测量记录或原型进度。</p>
+    <p class="intro">每个项目都按简历的写法列出：做什么、解决的问题、我的工作、技术栈和结果。没有结果的项目照实写进度和学到的东西；团队项目只写我参与的部分。点卡片看完整复盘。</p>
     <div class="filters" role="group" aria-label="按方向筛选">
       <button type="button" data-f="all" aria-pressed="true">全部 <span lang="en">All</span> <sup>{works.length}</sup></button>
       {domains.map((d) => <button type="button" data-f={d.k} aria-pressed="false">{d.zh} <span lang="en">{d.en}</span> <sup>{d.n}</sup></button>)}
@@ -22,8 +22,8 @@ const domains = (Object.keys(DOMAIN_LABEL) as Domain[])
     <p class="label filter-summary" id="work-summary" aria-live="polite">显示 {works.length} 个项目</p>
   </section>
   <section class="wrap">
-    <ol class="rows" id="work-list">
-      {works.map((w, i) => <WorkRow work={w} index={i} />)}
+    <ol class="cards" id="work-list">
+      {works.map((w, i) => <li data-domains={w.data.domains.join(' ')}><ProjectCard work={w} index={i} /></li>)}
     </ol>
   </section>
 </Base>
@@ -56,43 +56,65 @@ const domains = (Object.keys(DOMAIN_LABEL) as Domain[])
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    margin-top: 20px;
+  }
+  .filter-summary {
     margin-top: 12px;
   }
-  .filter-summary { margin-top: 8px; }
   .filters button {
     font: inherit;
     font-size: 0.86rem;
-    min-height: 36px;
-    padding: 0 14px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 14px;
     color: var(--ink-2);
-    background: none;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    background: var(--bg-raise);
+    border: 1px solid var(--line);
+    border-radius: 999px;
     cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .filters button:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
   }
   .filters button span {
+    font-family: var(--font-mono);
     color: var(--ink-3);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
   }
   .filters sup {
     font-family: var(--font-mono);
-    font-size: 0.64rem;
+    font-size: 0.66rem;
     color: var(--ink-3);
+    vertical-align: baseline;
+  }
+  .filters button[aria-pressed='true'] {
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
   }
   .filters button[aria-pressed='true'] span,
   .filters button[aria-pressed='true'] sup {
     color: inherit;
-    opacity: 0.7;
+    opacity: 0.75;
   }
-  .filters button[aria-pressed='true'] {
-    color: var(--bg);
-    background: var(--ink);
-    border-color: var(--ink);
-  }
-  .rows {
+  .cards {
     list-style: none;
-    margin: 0;
+    margin: 0 0 80px;
     padding: 0;
-    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .cards > li {
+    display: grid;
+  }
+  .cards > li[hidden] {
+    display: none;
   }
 </style>

@@ -3,6 +3,17 @@ title: 钢球位置视觉检测
 subtitle: 2026 全国大学生电子设计竞赛 H 题 · K230 上的 YOLOv8 + 卡尔曼跟踪 + RTSP 图传
 titleEn: "Steel-ball Tracking on K230"
 summaryEn: "Single-class YOLOv8 (320×320 kmodel) on a K230 board, a constant-velocity Kalman tracker with gated matching and latency look-ahead, a streaming UART parser, and a desktop RTSP client for replay. Sichuan provincial 3rd prize, 2026 NUEDC."
+summary: "2026 电赛 H 题：在 K230 上实时检测并跟踪 25 cm 水管里的钢球，把位置和速度偏差发给主控做闭环。"
+problem: "速度不能从单帧得到，检测有抖动和漏检，推理延迟会让控制滞后；比赛现场还要能回看每一帧发生了什么。"
+contributions:
+  - "训练单类 YOLOv8 并转成 kmodel 部署到 K230，输入从 640 降到 320 换帧率"
+  - "实现一维恒速卡尔曼跟踪：按距离 + 置信度匹配，140 px 门限，丢失后重新捕获，能识别反向"
+  - "按本帧推理耗时把输出位置往前推（最多 100 ms），补偿延迟"
+  - "设计 20 ms 周期的串口帧，接收端写成逐字节状态机，处理拆包、粘包和乱码"
+  - "用 tkinter + OpenCV 写 RTSP 上位机，支持断线重连、录像、截图和回放"
+outcome:
+  - "获 2026 全国大学生电子设计竞赛四川省三等奖"
+  - "交付板端程序和电脑端图传回放工具一整套"
 period: "2026.07"
 status: completed
 domains: [embedded, vision]

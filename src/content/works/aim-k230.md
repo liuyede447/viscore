@@ -3,6 +3,16 @@ title: 简易瞄准装置
 subtitle: 2025 全国大学生电子设计竞赛 E 题 · K230 端侧视觉、主控联调与现场调参
 titleEn: "Embedded Vision for the 2025 Electronics Design Contest"
 summaryEn: "On-device vision with K230 CanMV, a touch interface for field tuning, and UART integration with the system controller. Sichuan provincial second prize."
+summary: "2025 电赛 E 题：在 K230 上识别矩形靶，把靶心坐标通过串口实时发给二维云台的主控。"
+problem: "光照变化和透视畸变下要稳定找到靶心并驱动云台；视觉、通信、调参都挤在一块 K230 上，现场还要能快速改参数。"
+contributions:
+  - "用 cv_lite 实现 Canny + 多边形逼近的矩形检测，摄像头 90 fps 采集"
+  - "用两条对角线的交点求靶心，避免透视畸变下质心偏移"
+  - "设计 0x55 + \"x,y,flag\" + 0x66 串口帧，UART2 115200 发给主控"
+  - "在 800×480 触摸屏上做 10 个调参按钮，参数写入 /data/positions.json，掉电不丢"
+outcome:
+  - "获 2025 全国大学生电子设计竞赛四川省二等奖"
+  - "串口帧的经验用到了下一年钢球项目的逐字节状态机"
 period: "2025.07 – 2025.08"
 status: completed
 domains: [embedded, vision]

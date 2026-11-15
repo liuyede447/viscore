@@ -3,6 +3,17 @@ title: 小说写作 Agent 与模型微调
 subtitle: 用自己的章节训 LoRA，并把规划、写作和验收拆成不同环节
 titleEn: "LoRA Fine-tuning a 14B Model for Fiction Writing"
 summaryEn: "LoRA SFT on Qwen3-14B with the author's own chapters. A single adapter for writer, planner, critic and JSON roles collapsed into repetition, so v4 trained a writer-only adapter on 42 scene cards with chapter-isolated splits. v4 still failed quality checks; v5 is planned with fuller scene samples and a lower learning rate."
+summary: "用自己写的 14 章小说，在 Qwen3-14B 上做 LoRA 微调，目标是得到风格接近自己、能按章节计划续写的模型。"
+problem: "小数据微调很容易背原文、串角色；多角色（写作、规划、评审、JSON）塞进一个 adapter 时输出重复、混乱。"
+contributions:
+  - "从 Hugging Face 获取 Qwen3-14B，在 A100 云服务器上做 LoRA SFT"
+  - "把 14 章正文拆成 42 张场景证据卡，按章节隔离划分训练 90 / 验证 18 / 测试 18"
+  - "对比多角色单 adapter（v3）与只学写作（v4）两种方案"
+  - "设计小说 Agent 的流程：章节计划 → 场景执行 → 独立验收，验收检查实体名、重复内容和角色状态变化"
+  - "根据失败原因制定 v5：更完整的场景样本、更低学习率、更少 epoch"
+outcome:
+  - "v3、v4 都没达到质量要求，作为失败对照保留"
+  - "走通 LoRA 微调的数据准备、训练、评估全流程，学会识别小数据过拟合"
 period: "2026"
 status: exploration
 domains: [ai, software]
