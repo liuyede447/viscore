@@ -45,7 +45,7 @@ test('home: avatar becomes ready or falls back to the poster', async ({ page }) 
 })
 
 test('no unverified award text leaks into pages', async ({ page }) => {
-  for (const path of ['/', '/about', '/works']) {
+  for (const path of ROUTES) {
     await page.goto(path)
     const text = await page.locator('body').innerText()
     expect(text).not.toContain('获奖') // 待确认奖项的占位标题都含"获奖"

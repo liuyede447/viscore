@@ -27,7 +27,7 @@ const works = defineCollection({
     order: z.number().default(100),
     verified: z.boolean(),
     award: z.string().optional(),
-    metrics: z.array(z.object({ value: z.coerce.string(), label: z.string(), context: z.string() })).default([]),
+    metrics: z.array(z.object({ value: z.string(), label: z.string(), context: z.string() })).default([]),
     links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),
   }),
 })
