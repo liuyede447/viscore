@@ -64,11 +64,11 @@ export default function QamLab() {
     // 接收点：判对青色，判错琥珀色
     const r = m === 64 ? 1 : 1.3
     for (let n = 0; n < N_PLOT; n++) {
-      g.fillStyle = sim.wrong[n] ? 'rgba(226,179,110,0.9)' : 'rgba(127,209,193,0.42)'
+      g.fillStyle = sim.wrong[n] ? 'rgba(169,199,159,0.9)' : 'rgba(255,217,179,0.42)'
       g.fillRect(px(sim.points[2 * n]) - r / 2, py(sim.points[2 * n + 1]) - r / 2, r, r)
     }
     // 理想星座点
-    g.strokeStyle = '#e4e9ee'
+    g.strokeStyle = '#f4f1ea'
     g.lineWidth = 1.2
     for (let i = 0; i < L; i++)
       for (let q = 0; q < L; q++) {

@@ -1,5 +1,5 @@
 /* VISCORE design tokens
-   语言：测量仪器与机器视觉取景框。深蓝灰底，一种冷色强调（示波器荧光，低饱和），一种暖色只用于"进行中"。
+   语言：测量仪器与机器视觉取景框。配色取自 sen-3d-resume：暖纸白文字、深蓝黑底、桃色强调、鼠尾草绿作次色。
    网格、读数、迹线、取景角标是装饰的全部来源，不用霓虹、不用毛玻璃。 */
 
 @import '@fontsource-variable/space-grotesk';
@@ -9,22 +9,22 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0b0e12;
-  --bg-raise: #10151b;
-  --surface: #141a21;
-  --line: #1f2731;
-  --line-strong: #2c3744;
-  --grid: rgba(127, 209, 193, 0.045);
+  --bg: #0a0e16;
+  --bg-raise: #121825;
+  --surface: #1a2130;
+  --line: #232a35;
+  --line-strong: #353c46;
+  --grid: rgba(244, 241, 234, 0.035);
 
-  --ink: #e4e9ee;
-  --ink-2: #a7b1bb;
-  --ink-3: #6b7783;
+  --ink: #f4f1ea;
+  --ink-2: #bcb9b1;
+  --ink-3: #85847e;
 
-  --accent: #7fd1c1;
-  --accent-dim: rgba(127, 209, 193, 0.14);
-  --warm: #e2b36e;
-  --warm-dim: rgba(226, 179, 110, 0.14);
-  --muted-status: #8b95a1;
+  --accent: #ffd9b3;
+  --accent-dim: rgba(255, 217, 179, 0.12);
+  --warm: #a9c79f;
+  --warm-dim: rgba(169, 199, 159, 0.14);
+  --muted-status: #8f8d86;
 
   --font-sans: 'Space Grotesk Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
   --font-body: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
