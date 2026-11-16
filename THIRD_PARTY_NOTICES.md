@@ -2,7 +2,7 @@
 
 ## sen-3d-resume
 
-Page structure and techniques on the home page (fixed 3D canvas behind scrolling content, sections as camera stops, scroll-driven scrim, hero frame with corner marks, right-side timeline with a frosted rail, film grain) are adapted from https://github.com/dayinji/sen-3d-resume. No personal content, model, images or copy from that project is used.
+Page structure and techniques on the home page (fixed 3D canvas behind scrolling content, sections as camera stops, scroll-driven scrim, hero frame with corner marks, right-side timeline with a frosted rail, film grain) and the colour palette (paper-white ink, peach accent, sage-to-cream stage gradient) are adapted from https://github.com/dayinji/sen-3d-resume. No personal content, model, images or copy from that project is used.
 
 ```
 MIT License
