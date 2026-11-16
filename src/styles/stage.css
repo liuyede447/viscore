@@ -68,7 +68,8 @@
   top: 0;
   height: 100vh;
   grid-template-rows: auto 1fr auto;
-  padding-block: 84px 28px;
+  gap: 12px;
+  padding-block: 72px 18px;
   overflow: hidden;
 }
 .g-head .section-head {
@@ -108,9 +109,8 @@
   border: 1px solid var(--line);
 }
 .gallery[data-mode='h'] .g-track > li {
-  flex: 0 0 min(540px, 40vw);
-  overflow: auto;
-  scrollbar-width: thin;
+  flex: 0 0 min(620px, 44vw);
+  align-self: start;
 }
 .g-end a {
   display: grid;
@@ -177,4 +177,15 @@
   .stage-tag {
     display: none;
   }
+}
+
+.gallery[data-mode='h'] .sec-intro {
+  display: none;
+}
+.gallery[data-mode='h'] .g-head .section-head {
+  margin-bottom: 0;
+}
+.g-hint {
+  font-size: 0.72rem;
+  color: var(--ink-3);
 }

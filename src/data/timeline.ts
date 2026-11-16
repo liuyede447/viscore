@@ -20,7 +20,7 @@ export const TIMELINE: TimelineItem[] = [
   { date: '2026', title: '全国大学生电子设计竞赛 · 四川省三等奖', detail: 'H 题 钢球位置视觉检测', kind: 'award', level: '省级', href: '/works/steel-ball-2026', verified: true },
   { date: '2026', title: '全国大学生数学建模竞赛 · 四川省三等奖', detail: 'B 题 无线电干扰源定位与清除，正式测试 6 局全部清除', kind: 'award', level: '省级', href: '/works/cumcm-2026-b', verified: true },
   { date: '2026', title: '中国大学生服务外包创新创业大赛 · 西部赛区三等奖', detail: 'A14 学生学业风险预警', kind: 'award', level: '省级', href: '/works/student-risk', verified: true },
-  { date: '赛事', title: '中国机器人及人工智能大赛 · 全国总决赛优秀奖 ×2、省级二等奖 ×2', detail: '无人车相关赛项，奖项按赛事汇总', kind: 'award', href: '/works/ros-shooter', verified: true },
+  { date: '赛事', title: '中国机器人及人工智能大赛 · 全国总决赛优秀奖 ×2、省级二等奖 ×2', detail: '无人车相关赛项，奖项按赛事汇总', kind: 'award', level: '国家级', href: '/works/ros-shooter', verified: true },
   { date: '在任', title: 'AI 机器人创新协会 · 副会长', detail: '组织 YOLO 训练、K230 视觉教学和寻迹小车活动', kind: 'role', verified: true },
   { date: '校级', title: '校级三等奖学金 × 3', kind: 'award', level: '校级', verified: true },
   { date: '校级', title: '优秀团干部', kind: 'award', level: '校级', verified: true },

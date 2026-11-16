@@ -140,3 +140,22 @@ test('mobile menu opens and navigates', async ({ page, isMobile }) => {
   await page.locator('.nav-mob a[href="/lab"]').click()
   await expect(page).toHaveURL(/\/lab$/)
 })
+
+test('home gallery: horizontal only when cards fit, never scroll-trapped', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop only')
+  for (const [w, h] of [[1366, 768], [1440, 900]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto('/')
+    const gallery = page.locator('.gallery')
+    await expect(gallery).toHaveAttribute('data-mode', /^(h|v)$/)
+    const mode = await gallery.getAttribute('data-mode')
+    const trapped = await page.$$eval('.g-track > li', (lis) => lis.some((li) => li.scrollHeight > li.clientHeight + 1))
+    expect(trapped).toBe(false)
+    if (mode === 'h') {
+      const before = await page.locator('.g-track').evaluate((el) => getComputedStyle(el).transform)
+      await gallery.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY + 800))
+      await expect.poll(() => page.locator('.g-track').evaluate((el) => getComputedStyle(el).transform)).not.toBe(before)
+    }
+    if (w === 1440) expect(mode).toBe('h')
+  }
+})
