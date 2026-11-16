@@ -110,14 +110,8 @@ const RESUME = [
         </h1>
         <p class="hero-sub">视觉 · 嵌入式 · 物联网 · ROS / Linux · 深度学习 · AI 开发</p>
         <p class="hero-lead">
-          四川师范大学通信工程本科，AI 机器人创新协会副会长。把检测模型部署到 Jetson 和 K230，在 Ubuntu 上联调 ROS 无人车，用 ArkTS + ESP32 做加密的物联网控制，也做大模型微调实验，并用 AI 编程工具写每天在用的桌面软件。
+          四川师范大学通信工程本科。把视觉模型部署到 Jetson 和 K230，在 Ubuntu 上联调 ROS 无人车，也用 AI 编程工具写自己每天在用的软件。
         </p>
-        <ul class="hero-chips">
-          <li><b>7.9 ms</b> TensorRT 纯推理</li>
-          <li><b>省二 · 省三</b> 电赛</li>
-          <li><b>国优 ×2</b> 机器人大赛</li>
-          <li><b>171.4 s</b> ROS 主车自测</li>
-        </ul>
         <div class="hero-cta">
           <a class="btn btn-primary" href="#projects">看代表项目</a>
           <a class="btn" href={SITE.resume} download>简历 PDF ↓</a>
@@ -226,6 +220,22 @@ const RESUME = [
     </div>
   </section>
   </div>
+  <script>
+    // 履历：参考线（视口 30%）所在的那一条高亮，其余变淡
+    const entries = [...document.querySelectorAll<HTMLElement>('.tl-entry')]
+    const mark = () => {
+      const line = innerHeight * 0.3
+      let cur = -1
+      entries.forEach((e, i) => {
+        if (e.getBoundingClientRect().top <= line + 40) cur = i
+      })
+      entries.forEach((e, i) => e.classList.toggle('is-active', i === Math.max(0, cur)))
+    }
+    document.querySelector('.timeline')?.classList.add('is-live')
+    addEventListener('scroll', mark, { passive: true })
+    addEventListener('resize', mark)
+    mark()
+  </script>
 </Base>
 
 
@@ -234,32 +244,6 @@ const RESUME = [
   h1 {
     display: grid;
     gap: 6px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 20px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    font-size: 0.94rem;
-    text-decoration: none;
-    color: var(--ink);
-    transition: border-color 0.2s, background 0.2s, color 0.2s;
-  }
-  .btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .btn-primary {
-    background: var(--ink);
-    color: var(--bg);
-    border-color: var(--ink);
-  }
-  .btn-primary:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
   }
   #capabilities {
     scroll-margin-top: 60px;

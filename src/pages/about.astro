@@ -26,7 +26,7 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
         </p>
       </div>
       <ul class="links">
-        <li><a class="resume" href={SITE.resume} download>下载公开简历 PDF ↓</a></li>
+        <li><a class="btn btn-sm btn-primary" href={SITE.resume} download>下载公开简历 PDF ↓</a></li>
         {SITE.links.map((l) => <li><a href={l.href} target={l.href.startsWith('https:') ? '_blank' : undefined} rel="me noopener">{l.label} ↗</a></li>)}
       </ul>
     </div>
@@ -125,7 +125,6 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
     align-items: center;
     gap: 12px 18px;
   }
-  .resume { display: inline-block; border: 1px solid var(--accent); padding: 5px 12px; color: var(--accent); text-decoration: none; }
   .ah-figure { width: min(100%, 300px); margin-inline: auto; padding: 10px; border: 1px solid var(--line-strong); }
   .ah-figure img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
   .ah-figure figcaption { padding: 8px 4px 2px; }
@@ -136,22 +135,6 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-  }
-  .filters button {
-    font: inherit;
-    font-size: 0.8rem;
-    min-height: 32px;
-    padding: 0 12px;
-    color: var(--ink-2);
-    background: none;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    cursor: pointer;
-  }
-  .filters button[aria-pressed='true'] {
-    color: var(--bg);
-    background: var(--ink);
-    border-color: var(--ink);
   }
   .tl {
     list-style: none;

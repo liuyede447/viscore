@@ -110,7 +110,7 @@
   background: var(--accent);
 }
 .lab-fig .bad {
-  background: var(--warm);
+  background: var(--err);
 }
 .constellation {
   width: 100%;
@@ -144,13 +144,13 @@
   font-variant-numeric: tabular-nums;
 }
 .readout .warn {
-  color: var(--warm);
+  color: var(--err);
 }
 .hint {
   font-size: 0.84rem;
-  color: var(--warm);
+  color: var(--err);
   padding-left: 12px;
-  border-left: 2px solid var(--warm);
+  border-left: 2px solid var(--err);
 }
 .ber {
   width: 100%;
@@ -177,11 +177,11 @@
   opacity: 1;
 }
 .ber .cursor {
-  stroke: var(--warm);
+  stroke: var(--err);
   stroke-dasharray: 3 3;
 }
 .ber .pt {
-  fill: var(--warm);
+  fill: var(--err);
 }
 
 /* letterbox */
@@ -223,7 +223,7 @@
   stroke: var(--ink);
 }
 .lb .remap.bad {
-  stroke: var(--warm);
+  stroke: var(--err);
 }
 .lb-read {
   max-width: 640px;

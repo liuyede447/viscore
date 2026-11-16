@@ -18,15 +18,16 @@ let raf = 0
 function measure() {
   if (!arc || !stage) return
   const narrow = innerWidth < 720
-  geo.w = narrow ? Math.round(innerWidth * 0.78) : Math.min(440, Math.round(innerWidth * 0.32))
+  geo.w = narrow ? Math.round(innerWidth * 0.74) : Math.min(420, Math.round(innerWidth * 0.3))
   geo.h = Math.max(380, Math.min(narrow ? 560 : 600, stage.clientHeight - 24))
-  geo.step = narrow ? 30 : 22
+  geo.step = narrow ? 30 : 20
   geo.persp = narrow ? 700 : 1000
   const gap = narrow ? 18 : 28
   // 相邻卡片之间的弦长 = 卡宽 + 间距
   geo.R = (geo.w + gap) / (2 * Math.sin((geo.step * Math.PI) / 360))
-  // 鼓面中心往观众方向推，使相机位于鼓内：正前方卡片停在屏幕后方一点，两侧卡片向观众弯过来
-  geo.push = geo.R - (narrow ? 260 : 380)
+  // 鼓面中心往观众方向推，使相机位于鼓内：正前方卡片只比屏幕平面稍远（缩放约 0.88），
+  // 文字接近原尺寸、不发虚；两侧卡片向观众弯过来
+  geo.push = geo.R - (narrow ? 90 : 140)
   arc.style.setProperty('--arc-w', `${geo.w}px`)
   arc.style.setProperty('--arc-h', `${geo.h}px`)
   arc.style.setProperty('--arc-persp', `${geo.persp}px`)
@@ -42,8 +43,8 @@ function measure() {
     if (over()) p.classList.add('tight')
     if (over()) p.classList.add('tighter')
   })
-  // 每张卡占 55vh 的滚动距离
-  arc.style.height = `${innerHeight + (panels.length - 1) * innerHeight * 0.55}px`
+  // 每张卡占 40vh 的滚动距离
+  arc.style.height = `${innerHeight + (panels.length - 1) * innerHeight * 0.4}px`
 }
 
 function progress() {
@@ -67,7 +68,8 @@ function render() {
     const a = Math.abs(rel)
     const hidden = a > 66
     el.style.visibility = hidden ? 'hidden' : 'visible'
-    el.style.opacity = String(Math.max(0, 1 - Math.max(0, a - 18) / 50))
+    // 两侧卡片离观众更近、看起来更大，提早淡出，让正前方那张始终是视觉中心
+    el.style.opacity = String(Math.max(0, 1 - Math.max(0, a - 6) / 64))
     el.classList.toggle('is-front', a < geo.step / 2)
     el.inert = hidden
   })

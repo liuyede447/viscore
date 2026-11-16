@@ -160,7 +160,6 @@ const pad = (n: number) => String(n).padStart(2, '0')
     padding: 0;
     display: block;
     transform-style: preserve-3d;
-    will-change: transform;
   }
   .ap {
     display: grid;
@@ -186,7 +185,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
     /* 3D 上下文里不用 backdrop-filter，改用接近不透明的底色 */
     background: color-mix(in srgb, var(--bg-raise) 94%, transparent);
     border: 1px solid var(--line-strong);
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
     transition: border-color 0.3s, box-shadow 0.3s;
   }
@@ -235,7 +234,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
     font-weight: 500;
   }
   .ap-sum {
-    font-size: 0.88rem;
+    font-size: 0.92rem;
     line-height: 1.65;
     color: var(--ink);
   }
@@ -258,7 +257,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
   }
   .ap-rows dd {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     line-height: 1.6;
     color: var(--ink-2);
   }

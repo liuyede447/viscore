@@ -18,13 +18,16 @@
 
   --ink: #f4f1ea;
   --ink-2: #bcb9b1;
-  --ink-3: #85847e;
+  --ink-3: #9a978f;
 
   --accent: #ffd9b3;
   --accent-dim: rgba(255, 217, 179, 0.12);
   --warm: #a9c79f;
   --warm-dim: rgba(169, 199, 159, 0.14);
   --muted-status: #8f8d86;
+  --err: #f08a7e;
+  --err-dim: rgba(240, 138, 126, 0.14);
+  --ok: #a9c79f;
 
   --font-sans: 'Space Grotesk Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
   --font-body: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
@@ -170,6 +173,95 @@ p {
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: -1px -1px;
+}
+
+/* ---------- 按钮与筛选：全站同一套 ----------
+ * 高度 42 / 36 / 32，圆角统一 6px，字重 500。 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.btn:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--ink) 36%, transparent);
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 18px -6px rgb(255 217 179 / 0.45);
+}
+.btn-primary:hover {
+  color: var(--bg);
+  background: color-mix(in srgb, #fff 18%, var(--accent));
+  border-color: color-mix(in srgb, #fff 18%, var(--accent));
+}
+.btn-sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.86rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.filters button:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.filters button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.filters button sup,
+.filters button span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-3);
+  vertical-align: baseline;
+}
+.filters button[aria-pressed='true'] sup,
+.filters button[aria-pressed='true'] span {
+  color: inherit;
+  opacity: 0.8;
 }
 
 .section {

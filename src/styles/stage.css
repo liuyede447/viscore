@@ -181,30 +181,6 @@
   color: color-mix(in srgb, var(--ink) 86%, transparent);
   text-shadow: 0 2px 18px rgb(0 0 0 / 0.7);
 }
-.hero-chips {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.hero-chips li {
-  padding: 5px 12px;
-  font-size: 0.76rem;
-  color: var(--ink-2);
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
-}
-.hero-chips b {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  color: var(--warm);
-  margin-right: 4px;
-}
 .hero-cta {
   display: flex;
   gap: 10px;
@@ -283,7 +259,18 @@
 .tl-entry {
   position: relative;
   padding-left: 34px;
-  padding-bottom: 46vh;
+  padding-bottom: 34vh;
+  transition: opacity 0.5s var(--ease);
+}
+/* 没有脚本时全部保持清楚 */
+.timeline.is-live .tl-entry {
+  opacity: 0.5;
+}
+.timeline.is-live .tl-entry.is-active {
+  opacity: 1;
+}
+.tl-entry.is-active .tl-dot {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .tl-entry:last-child {
   padding-bottom: 20vh;
