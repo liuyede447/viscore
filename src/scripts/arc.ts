@@ -141,5 +141,7 @@ if (arc && drum && panels.length) {
   arc.addEventListener('pointerenter', () => (hold = true))
   arc.addEventListener('pointerleave', () => (hold = false))
   layout()
+  // 字体换上后卡片高度会变，重新判断收紧级别
+  document.fonts?.ready.then(layout)
   requestAnimationFrame(idle)
 }

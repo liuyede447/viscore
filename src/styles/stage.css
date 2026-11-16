@@ -357,7 +357,8 @@
 
 @media (max-width: 860px) {
   .hm-right,
-  .hm-tr {
+  .hm-tr,
+  .hm-bl {
     display: none;
   }
   .glass-rail {
@@ -373,4 +374,33 @@
   .timeline {
     margin-right: auto;
   }
+}
+
+/* ---------- 浅色舞台上的可读性 ----------
+ * 背景换成鼠尾草绿 → 米色后，直接压在场景上的灰字（ink-3）不够清楚：
+ * 提亮成接近纸白，加一层柔和的暗色投影；卡片改成接近不透明的深底，人物不再从字后面透出来。 */
+.stage-content .hero-sub,
+.stage-content .scroll-cue,
+.stage-content .section-head .h-en,
+.stage-content .section-head .more,
+.stage-content .label,
+.arc-count,
+.arc-hint {
+  color: color-mix(in srgb, var(--ink) 88%, transparent);
+  text-shadow: 0 1px 12px rgb(10 14 22 / 0.7);
+}
+.stage-content .hero-kicker {
+  text-shadow: 0 1px 12px rgb(10 14 22 / 0.8);
+}
+.hero-meta {
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  text-shadow: 0 1px 10px rgb(10 14 22 / 0.5);
+}
+.stage-content .section-head {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+/* 弧波区：像参考项目的作品屏一样，给场景压一层深色，卡片和读数在上面更清楚 */
+.arc[data-mode='arc'] .arc-sticky {
+  background:
+    linear-gradient(to bottom, rgb(10 14 22 / 0.35), rgb(10 14 22 / 0) 30%, rgb(10 14 22 / 0) 62%, rgb(10 14 22 / 0.72));
 }
