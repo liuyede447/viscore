@@ -358,7 +358,7 @@ function DetectionBox({ box, visible }: { box: THREE.Box3 | null; visible: boole
   return (
     <group ref={ref} visible={false}>
       {corners.map((pts, i) => (
-        <Line key={i} points={pts} color="#7fd1c1" lineWidth={1.4} transparent opacity={0} />
+        <Line key={i} points={pts} color="#ffd9b3" lineWidth={1.4} transparent opacity={0} />
       ))}
     </group>
   )
@@ -372,11 +372,16 @@ function DetectionBox({ box, visible }: { box: THREE.Box3 | null; visible: boole
 type Shot = { pos: [number, number, number]; look: [number, number, number]; fov: number }
 // 人物站在原点，身高约 1.17 m；look 偏离人物，使人物落在画面的一侧，给文字留位置
 const SHOTS: Record<string, Shot> = {
-  hero: { pos: [-0.42, 0.72, 2.6], look: [-0.5, 0.6, 0], fov: 30 },
+  // 首屏：人物居中，标题压在下方
+  hero: { pos: [0, 0.6, 3.1], look: [0, 0.4, 0], fov: 30 },
+  // 履历：人物在画面左侧，文字在右；四个机位轮换
+  'tl-a': { pos: [0.5, 0.98, 1.35], look: [0.4, 0.88, 0], fov: 32 },
+  'tl-b': { pos: [1.5, 0.82, 2.3], look: [0.62, 0.64, 0], fov: 30 },
+  'tl-c': { pos: [-0.25, 0.3, 2.4], look: [0.5, 0.72, 0], fov: 34 },
+  'tl-d': { pos: [0.9, 1.45, 2.6], look: [0.58, 0.56, 0], fov: 30 },
   close: { pos: [-0.2, 0.98, 1.05], look: [-0.36, 0.9, 0], fov: 32 },
-  side: { pos: [-2.1, 0.95, 2.3], look: [-0.55, 0.6, 0], fov: 30 },
   low: { pos: [0.5, 0.28, 2.9], look: [0.62, 0.74, 0], fov: 34 },
-  far: { pos: [0, 1.5, 4.4], look: [0, 0.5, 0], fov: 28 },
+  far: { pos: [0, 1.5, 4.6], look: [0, 0.55, 0], fov: 28 },
 }
 type StageState = { from: string; to: string; t: number; px: number; py: number }
 
@@ -445,15 +450,15 @@ function Lights({ hover }: { hover: boolean }) {
   })
   return (
     <>
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[1.6, 2.2, 2.4]} intensity={1.6} color="#f1ece4" />
-      <directionalLight ref={rim} position={[-2.2, 1.6, -1.8]} intensity={1.5} color="#8fd9cb" />
-      <directionalLight position={[2, 0.6, -2]} intensity={0.5} color="#9fb3d1" />
+      <hemisphereLight args={['#ffffff', '#404040', 0.5]} />
+      <directionalLight position={[1.6, 2.2, 2.4]} intensity={1.7} color="#ffd9c6" />
+      <directionalLight ref={rim} position={[-2.2, 1.6, -1.8]} intensity={1.5} color="#c9e0b8" />
+      <directionalLight position={[2, 0.6, -2]} intensity={0.6} color="#9fc6ff" />
       {/* 程序化环境光：不依赖外部 HDR，避免授权和网络问题 */}
       <Environment resolution={64} frames={1}>
         <Lightformer form="rect" intensity={1.6} position={[2, 2, 3]} scale={[3, 2, 1]} color="#ffffff" />
-        <Lightformer form="rect" intensity={0.8} position={[-3, 1, -2]} scale={[2, 3, 1]} color="#7fd1c1" />
-        <Lightformer form="ring" intensity={0.5} position={[0, 4, 0]} scale={2} color="#c7d4e4" />
+        <Lightformer form="rect" intensity={0.8} position={[-3, 1, -2]} scale={[2, 3, 1]} color="#a9c79f" />
+        <Lightformer form="ring" intensity={0.5} position={[0, 4, 0]} scale={2} color="#ffe8d2" />
       </Environment>
     </>
   )
@@ -511,8 +516,8 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
       const el = host.current
       if (!el) return
       const r = el.getBoundingClientRect()
-      // 舞台模式下人物在画面右侧，视线中心取人物头部大致所在的位置
-      const cx = isStage ? innerWidth * 0.66 : r.left + r.width / 2
+      // 舞台模式下人物在画面中部偏左，视线中心取人物头部大致所在的位置
+      const cx = isStage ? innerWidth * 0.42 : r.left + r.width / 2
       const cy = isStage ? innerHeight * 0.32 : r.top + r.height * 0.18
       input.current.x = Math.max(-1, Math.min(1, (clientX - cx) / (innerWidth * 0.45)))
       input.current.y = Math.max(-1, Math.min(1, (clientY - cy) / (innerHeight * 0.55)))

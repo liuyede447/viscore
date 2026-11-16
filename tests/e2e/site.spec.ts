@@ -141,21 +141,35 @@ test('mobile menu opens and navigates', async ({ page, isMobile }) => {
   await expect(page).toHaveURL(/\/lab$/)
 })
 
-test('home gallery: horizontal only when cards fit, never scroll-trapped', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'desktop only')
-  for (const [w, h] of [[1366, 768], [1440, 900]]) {
+test('home arc: drum turns with scroll and no card clips its content', async ({ page }) => {
+  for (const [w, h] of [[1366, 768], [1440, 900], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h })
     await page.goto('/')
-    const gallery = page.locator('.gallery')
-    await expect(gallery).toHaveAttribute('data-mode', /^(h|v)$/)
-    const mode = await gallery.getAttribute('data-mode')
-    const trapped = await page.$$eval('.g-track > li', (lis) => lis.some((li) => li.scrollHeight > li.clientHeight + 1))
-    expect(trapped).toBe(false)
-    if (mode === 'h') {
-      const before = await page.locator('.g-track').evaluate((el) => getComputedStyle(el).transform)
-      await gallery.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY + 800))
-      await expect.poll(() => page.locator('.g-track').evaluate((el) => getComputedStyle(el).transform)).not.toBe(before)
-    }
-    if (w === 1440) expect(mode).toBe('h')
+    const arc = page.locator('.arc')
+    await expect(arc).toHaveAttribute('data-mode', 'arc')
+    const clipped = await page.$$eval('.arc-drum > .ap > .ap-inner', (els) =>
+      els.filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.querySelector('.ap-title')?.textContent),
+    )
+    expect(clipped, `clipped at ${w}x${h}`).toEqual([])
+    const front = () => page.locator('.arc-drum > .ap.is-front .ap-title').first().textContent()
+    await arc.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY))
+    await expect.poll(front).toBe('我做什么')
+    await arc.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY + ((el as HTMLElement).offsetHeight - innerHeight) / 2))
+    await expect.poll(front).not.toBe('我做什么')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   }
+})
+
+test('home arc: reduced motion falls back to a flat list with working links', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await expect(page.locator('.arc')).toHaveAttribute('data-mode', 'flat')
+  const hrefs = await page.$$eval('.arc-drum a.ap-inner', (as) => as.map((a) => a.getAttribute('href')))
+  expect(hrefs.length).toBeGreaterThan(5)
+  for (const href of hrefs) {
+    const r = await page.request.get(href!)
+    expect(r.status(), href!).toBe(200)
+  }
+  await ctx.close()
 })

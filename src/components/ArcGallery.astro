@@ -1,0 +1,376 @@
+---
+/**
+ * 弧波画廊：项目卡贴在一个看不见的鼓面内壁上，两侧边缘朝观众弯过来，滚动带动鼓面旋转。
+ * 卡片是真实 DOM（可选中、可被搜索和读屏器读取）；退化时是普通竖排列表。
+ * 交互逻辑在 src/scripts/arc.ts。
+ */
+import Status from './Status.astro'
+import { DOMAIN_LABEL } from '@/config/site'
+import type { Work } from '@/lib/content'
+
+type Props = { works: Work[]; total: number }
+const { works, total } = Astro.props
+const pad = (n: number) => String(n).padStart(2, '0')
+---
+
+<section class="arc" id="projects" data-mode="flat" aria-labelledby="arc-h">
+  <div class="arc-sticky">
+    <header class="arc-head wrap">
+      <p class="label"><b>WORKS</b> · 项目 · 共 {total} 个</p>
+      <h2 id="arc-h"><span class="arc-latin" lang="en">Selected Works</span> 代表项目</h2>
+    </header>
+
+    <div class="arc-stage">
+      <ol class="arc-drum">
+        <li class="ap ap-intro">
+          <div class="ap-inner">
+            <p class="ap-idx mono">00 · INTRO</p>
+            <h3 class="ap-title">我做什么</h3>
+            <p class="ap-en" lang="en">What I build</p>
+            <p class="ap-sum">
+              通信工程本科在读。把视觉模型部署到 Jetson 和 K230，在 Ubuntu 上联调 ROS 无人车，用 ArkTS + ESP32 做加密的物联网控制，也做大模型微调和测试时适应的实验，再用 AI 编程工具写每天在用的桌面软件。
+            </p>
+            <ul class="ap-domains">
+              {Object.values(DOMAIN_LABEL).map((d) => <li>{d.zh}<span lang="en">{d.en}</span></li>)}
+            </ul>
+            <p class="ap-go mono">向下滚动，转动鼓面 →</p>
+          </div>
+        </li>
+        {
+          works.map((w, i) => {
+            const d = w.data
+            return (
+              <li class="ap">
+                <a class="ap-inner" href={`/works/${w.id}`}>
+                  <p class="ap-meta">
+                    <span class="ap-idx mono">{pad(i + 1)}</span>
+                    <span class="ap-dom">{d.domains.map((k) => DOMAIN_LABEL[k].zh).join(' / ')}</span>
+                    <Status status={d.status} />
+                  </p>
+                  <h3 class="ap-title">{d.title}</h3>
+                  {d.titleEn && <p class="ap-en" lang="en">{d.titleEn}</p>}
+                  <p class="ap-role mono">
+                    {d.role} · {d.period}
+                    {d.award && <b> · {d.award}</b>}
+                  </p>
+                  <p class="ap-sum">{d.summary}</p>
+                  <dl class="ap-rows">
+                    <div>
+                      <dt>我的工作</dt>
+                      <dd>
+                        <ul>
+                          {d.contributions.slice(0, 2).map((c, j) => <li class={j > 0 ? 'ap-more' : ''}>{c}</li>)}
+                        </ul>
+                      </dd>
+                    </div>
+                    <div class="ap-out">
+                      <dt>结果</dt>
+                      <dd>{d.outcome[0]}</dd>
+                    </div>
+                  </dl>
+                  <ul class="ap-stack">{d.stack.slice(0, 5).map((s) => <li>{s}</li>)}</ul>
+                  <span class="ap-go mono">完整复盘 →</span>
+                </a>
+              </li>
+            )
+          })
+        }
+        <li class="ap ap-end">
+          <a class="ap-inner" href="/works">
+            <p class="ap-idx mono">{pad(total)}</p>
+            <h3 class="ap-title">全部项目</h3>
+            <p class="ap-en" lang="en">All {total} projects, filterable by field</p>
+            <p class="ap-sum">视觉、嵌入式、物联网、ROS · Linux、深度学习、AI 开发、数学建模，按方向筛选。</p>
+            <span class="ap-go mono">打开作品页 →</span>
+          </a>
+        </li>
+      </ol>
+    </div>
+
+    <footer class="arc-foot wrap" aria-hidden="true">
+      <span class="arc-count mono">00 / {pad(works.length + 1)}</span>
+      <span class="arc-bar"><i></i></span>
+      <span class="arc-hint mono">滚动转动 · 点卡片查看</span>
+    </footer>
+  </div>
+</section>
+
+<script>
+  import '@/scripts/arc'
+</script>
+
+<style>
+  .arc {
+    position: relative;
+  }
+  .arc-sticky {
+    display: grid;
+    gap: 20px;
+    padding-block: 72px 40px;
+  }
+  .arc[data-mode='arc'] .arc-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    grid-template-rows: auto 1fr auto;
+    gap: 8px;
+    padding-block: 76px 22px;
+  }
+  .arc-head h2 {
+    font-size: var(--step-2);
+  }
+  .arc-latin {
+    font-family: 'Cormorant Upright', serif;
+    font-weight: 600;
+    font-size: 1.25em;
+    letter-spacing: 0.01em;
+    margin-right: 0.3em;
+  }
+  .arc-head .label {
+    margin-bottom: 6px;
+  }
+
+  /* ---- 鼓面 ---- */
+  .arc-stage {
+    position: relative;
+    min-height: 0;
+  }
+  .arc[data-mode='arc'] .arc-stage {
+    /* 只在透视容器上裁剪；preserve-3d 的元素上不能 overflow:hidden，否则会被压平 */
+    overflow: hidden;
+    perspective: var(--arc-persp, 1000px);
+    perspective-origin: 50% 50%;
+  }
+  .arc-drum {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    max-width: var(--max);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+    gap: 14px;
+  }
+  .arc[data-mode='arc'] .arc-drum {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    max-width: none;
+    padding: 0;
+    display: block;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .ap {
+    display: grid;
+  }
+  .arc[data-mode='arc'] .ap {
+    position: absolute;
+    left: calc(var(--arc-w) / -2);
+    top: calc(var(--arc-h) / -2);
+    width: var(--arc-w);
+    height: var(--arc-h);
+    backface-visibility: hidden;
+    transform-origin: 50% 50%;
+  }
+  .ap-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 22px 22px 18px;
+    color: inherit;
+    text-decoration: none;
+    /* 3D 上下文里不用 backdrop-filter，改用接近不透明的底色 */
+    background: color-mix(in srgb, var(--bg-raise) 94%, transparent);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .arc[data-mode='arc'] .ap.is-front .ap-inner {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  a.ap-inner:hover,
+  a.ap-inner:focus-visible {
+    border-color: var(--accent);
+  }
+  .ap-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+    font-size: 0.72rem;
+  }
+  .ap-idx {
+    color: var(--accent);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+  }
+  .ap-dom {
+    color: var(--ink-3);
+  }
+  .ap-title {
+    font-size: 1.28rem;
+    line-height: 1.3;
+  }
+  a.ap-inner:hover .ap-title {
+    color: var(--accent);
+  }
+  .ap-en {
+    margin-top: -6px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-3);
+  }
+  .ap-role {
+    font-size: 0.72rem;
+    color: var(--ink-2);
+  }
+  .ap-role b {
+    color: var(--warm);
+    font-weight: 500;
+  }
+  .ap-sum {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .ap-rows {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .ap-rows div {
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 10px;
+  }
+  .ap-rows dt {
+    font-size: 0.74rem;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  .ap-rows dd {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .ap-rows ul {
+    margin: 0;
+    padding-left: 14px;
+  }
+  .ap-out dd {
+    color: var(--ink);
+  }
+  .ap.tight .ap-more {
+    display: none;
+  }
+  .ap.tighter .ap-en,
+  .ap.tighter .ap-domains span {
+    display: none;
+  }
+  .ap.tighter .ap-sum {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .ap.tighter .ap-inner {
+    gap: 8px;
+  }
+  .ap.tighter .ap-domains {
+    gap: 3px;
+  }
+  .ap.tighter .ap-domains li {
+    padding-bottom: 3px;
+  }
+  .ap-stack {
+    list-style: none;
+    margin: auto 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .ap-stack li {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    padding: 2px 7px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    color: var(--ink-2);
+  }
+  .ap-go {
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+  .ap-intro .ap-inner {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--bg-raise)), var(--bg-raise));
+  }
+  .ap-intro .ap-title,
+  .ap-end .ap-title {
+    font-size: 1.6rem;
+  }
+  .ap-domains {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .ap-domains li {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.86rem;
+  }
+  .ap-domains span {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-3);
+  }
+  .ap-intro .ap-go,
+  .ap-end .ap-go {
+    margin-top: auto;
+  }
+  .ap-end .ap-idx {
+    font-size: 3rem;
+    line-height: 1;
+  }
+
+  /* ---- 底部进度 ---- */
+  .arc-foot {
+    display: none;
+  }
+  .arc[data-mode='arc'] .arc-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .arc-bar {
+    flex: 1;
+    height: 1px;
+    background: var(--line-strong);
+    overflow: hidden;
+  }
+  .arc-bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .arc-count,
+  .arc-hint {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+</style>
