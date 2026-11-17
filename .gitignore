@@ -18,3 +18,6 @@ playwright-report/
 content-sources.local.md
 .env*
 .playwright-mcp/
+
+# 未打码的原始素材，只留在本地
+project-media/

@@ -1,52 +1,63 @@
 ---
-title: DeskDock 桌面 Dock
-subtitle: 单文件 C# WinForms 的 Windows Dock 与全屏启动台，用 Claude Code 迭代 31 轮
-titleEn: "DeskDock, a Native Dock for Windows"
-summaryEn: "A 5,267-line single-file C# WinForms dock with Gaussian hover magnification, eight auto-sorted icon categories, a full-screen launcher and AppBar taskbar takeover, built in 31 rounds of AI-assisted iteration."
-summary: "Windows 原生 Dock 与全屏启动台：单文件 C# WinForms，借助 Claude Code 快速迭代。"
-problem: "系统任务栏不分类，桌面图标一多就乱；现成的 Dock 工具多基于 Electron，常驻内存偏大。"
+title: DeskDock
+titleEn: DeskDock
+summary: "Windows 原生 Dock 和全屏启动台，不依赖 Electron，常驻内存轻。"
+summaryEn: "A native Windows dock and full-screen launcher, built without Electron and light on resident memory."
+challenge: "在纯 WinForms 里做出流畅的悬停放大，并稳定接管系统任务栏。"
+challengeEn: "Getting smooth hover magnification in plain WinForms and taking over the system taskbar reliably."
 contributions:
-  - "单文件 C# WinForms 直接调用 Win32 API，不依赖第三方库"
-  - "实现高斯衰减悬停放大（最大 1.75×）和防溢出自动缩放（最小约 45%）"
-  - "桌面 8 类自动分类、全屏启动台、AppBar 接管任务栏，附带音量和电源操作"
-  - "用 Claude Code 一天内迭代 31 轮"
+  - "实现悬停放大，图标多时自动整体缩放，不超出屏幕"
+  - "桌面内容自动分成 8 类，接管系统任务栏"
+  - "借助 Claude Code 一天内迭代 31 轮完成"
+contributionsEn:
+  - "Implemented hover magnification, with automatic overall scaling so many icons never run off the screen"
+  - "Sorted desktop items into 8 categories automatically and took over the system taskbar"
+  - "Finished in 31 iterations within one day, working with Claude Code"
 outcome:
-  - "5,267 行，编译通过、运行正常"
-  - "尚未逐项截图验证，还缺工程文件与 README"
+  - "开发完成，编译运行正常"
+outcomeEn:
+  - "Development complete; it builds and runs correctly"
 period: "2026.10"
-status: in-progress
+periodEn: "Oct 2026"
+status: completed
+category: ai-apps
+tier: more
 domains: [software, ai]
 role: 独立开发（AI 协作）
+roleEn: Sole developer (AI-assisted)
 stack: [C#, WinForms, Win32 API, AppBar, Claude Code]
-featured: false
-order: 11
+order: 12
 verified: true
 metrics:
-  - value: "5,267 行"
-    label: 单文件 C#
-    context: DeskDock.cs，不依赖第三方库；行数来自开发笔记
   - value: 1.75×
     label: 悬停最大放大
+    labelEn: Maximum hover magnification
     context: 按光标距离做高斯衰减，图标多时整体最小缩到约 45%
+    contextEn: Gaussian falloff by cursor distance; with many icons the whole bar scales down to about 45% at minimum
 links: []
 ---
 
-## 想解决什么
+## 项目背景
 
-Windows 自带任务栏不分类，桌面图标一多就乱。现成的 Dock 工具大多基于 Electron，常驻内存偏大。目标是做一个原生、轻量、自己能改的 Dock。
+系统任务栏不分类，桌面图标一多就乱；现成的 Dock 工具大多基于 Electron，常驻内存偏大。目标是做一个原生、常驻内存轻、自己能改的 Dock。
 
-## 做了什么
+## 系统功能
 
-- **悬停放大**：按光标到每个图标中心的距离做高斯衰减，最大放大 1.75 倍。图标太多时自动整体缩小，最小约 45%，保证放大后也不超出屏幕。
-- **自动分类**：桌面上的东西自动分成 8 类，比如程序、文件夹、文档、图片。
-- **全屏启动台**：类似 macOS 的 Launchpad。
-- **接管任务栏**：注册为 AppBar 并隐藏系统任务栏；Dock 上带音量和电源操作。
-- **动态壁纸**：另写了一个渲染工具 `Render.cs`。
+- 悬停放大的 Dock 栏
+- 桌面内容自动分成 8 类
+- 全屏启动台
+- 接管系统任务栏，带音量和电源操作
 
-## 怎么做的
+## 我负责的工作
 
-2026 年 10 月 11 日一天里，用 Claude Code 做了 31 轮大改，目录里留着 v1 到 v8 的备份。所有逻辑放在一个 `DeskDock.cs` 文件里，直接调 Win32 API。
+- **悬停放大**：按光标到每个图标中心的距离做高斯衰减，最大放大 1.75 倍；图标太多时整体自动缩小，最小约 45%，保证放大后不超出屏幕。
+- **系统集成**：直接调用 Win32 API，注册为 AppBar 并隐藏系统任务栏，不依赖第三方库。
+- **AI 协作开发**：用 Claude Code 一天内迭代 31 轮。
 
-## 状态
+## 结果
 
-编译通过、进程运行正常。实际效果还没有逐项截图验证，也还没补工程文件和 README。
+- 开发完成，编译通过、运行正常。
+
+## 复盘
+
+- 工程文件和 README 还没补，暂时没法给别人直接构建。

@@ -1,7 +1,8 @@
 ---
-import { STATUS_LABEL } from '@/config/site'
-type Props = { status: keyof typeof STATUS_LABEL }
+import { useI18n, type Dict } from '@/i18n'
+type Props = { status: keyof Dict['status'] }
 const { status } = Astro.props
+const { t } = useI18n(Astro)
 ---
 
-<span class="status" data-s={status}>{STATUS_LABEL[status]}</span>
+<span class="status" data-s={status}>{t.status[status]}</span>

@@ -1,10 +1,17 @@
 ---
-import { render } from 'astro:content'
+/**
+ * 项目详情页（面试写法）。中文 /works/<slug>，英文 /en/works/<slug> 复用本文件。
+ * 首屏：分类 · 时间 · 状态、标题、一句话、职责、主视觉、指标条。
+ * 正文来自 Markdown（项目背景 → 系统功能 → 我负责的工作 → 难点与解决 → 结果 → 复盘），
+ * 之后是项目图片，最后是默认折叠的技术记录。信息只出现一次，不再有概览表格。
+ */
+import Pic from '@/components/Pic.astro'
 import Base from '@/layouts/Base.astro'
 import Status from '@/components/Status.astro'
-import ProjectCard from '@/components/ProjectCard.astro'
-import { getWorks } from '@/lib/content'
-import { DOMAIN_LABEL } from '@/config/site'
+import { useI18n } from '@/i18n'
+import { getWorkEn, getWorks, view, type Work } from '@/lib/content'
+import { workMedia } from '@/lib/media'
+import { workBody } from '@/lib/work-body'
 
 export async function getStaticPaths() {
   const works = await getWorks()
@@ -14,57 +21,66 @@ export async function getStaticPaths() {
   }))
 }
 
+type Props = { work: Work; prev: Work | null; next: Work | null }
 const { work, prev, next } = Astro.props
-const d = work.data
-const { Content, headings } = await render(work)
-const toc = headings.filter((h) => h.depth === 2)
+const { lang, t, href } = useI18n(Astro)
+const v = view(work, lang)
+const source = lang === 'en' ? await getWorkEn(work.id) : work
+const { main, tech } = workBody(source.rendered?.html ?? '', lang)
+const toc = (source.rendered?.metadata?.headings as { depth: number; slug: string; text: string }[] | undefined ?? []).filter(
+  (h) => h.depth === 2 && h.text !== t.detail.tech,
+)
+const media = workMedia(work.id)
+const cap = (p: { zh: string; en: string }) => (lang === 'en' ? p.en : p.zh)
 ---
 
-<Base title={d.title} description={d.subtitle} type="article">
+<Base title={v.title} description={v.summary} type="article">
   <article>
     <header class="wrap w-head">
-      <a href="/works" class="back mono">← 全部作品</a>
-      <div class="w-meta">
-        <span class="label">{d.domains.map((k) => `${DOMAIN_LABEL[k].zh} ${DOMAIN_LABEL[k].en}`).join(' · ')}</span>
-        <Status status={d.status} />
-        <span class="mono period">{d.period}</span>
-        {d.award && <span class="mono award">{d.award}</span>}
-      </div>
-      <h1>{d.title}</h1>
-      {d.titleEn && <p class="w-en mono" lang="en">{d.titleEn}</p>}
-      <p class="w-sub">{d.subtitle}</p>
-      {d.summaryEn && <p class="w-sum-en" lang="en">{d.summaryEn}</p>}
-      <dl class="w-facts">
-        <div><dt class="label">角色</dt><dd>{d.role}{d.team && ` · ${d.team}`}</dd></div>
+      <div class="w-copy">
+        <a href={href('/works')} class="back mono">← {t.detail.back}</a>
+        <p class="w-meta">
+          <span class="label">{t.category[v.category]}</span>
+          <span class="mono period">{v.period}</span>
+          <Status status={v.status} />
+        </p>
+        <h1>{v.title}</h1>
+        <p class="w-sub">{v.summary}</p>
+        <p class="w-role">
+          <span>{v.role}</span>
+          {v.team && <span class="w-team">{v.team}</span>}
+        </p>
+        {v.award && <p class="w-award">{v.award}</p>}
+        <ul class="w-stack">{v.stack.map((s) => <li>{s}</li>)}</ul>
         {
-          d.links.length > 0 && (
-            <div>
-              <dt class="label">链接</dt>
-              <dd class="links">
-                {d.links.map((l) => (
-                  <a href={l.href} target="_blank" rel="noopener">
-                    {l.label} ↗
-                  </a>
-                ))}
-              </dd>
-            </div>
+          v.links.length > 0 && (
+            <p class="links" aria-label={t.detail.links}>
+              {v.links.map((l) => (
+                <a href={l.href} target="_blank" rel="noopener">
+                  {l.label} ↗
+                </a>
+              ))}
+            </p>
           )
         }
-      </dl>
+      </div>
+      {
+        media.cover && (
+          <figure class="w-banner-fig">
+            <button type="button" class="zoomable" aria-label={t.detail.zoom}>
+              <Pic class="w-banner" pic={media.cover} alt={cap(media.cover) || t.detail.imgAlt(v.title)} eager />
+            </button>
+            {cap(media.cover) && <figcaption>{cap(media.cover)}</figcaption>}
+          </figure>
+        )
+      }
     </header>
 
-    <div class="wrap">
-      <section class="overview" aria-labelledby="ov-h">
-        <h2 id="ov-h" class="label"><b>OVERVIEW</b> · 项目概览</h2>
-        <ProjectCard work={work} variant="full" />
-      </section>
-    </div>
-
     {
-      d.metrics.length > 0 && (
+      v.metrics.length > 0 && (
         <div class="wrap">
-          <section class="metrics" aria-label="实测结果">
-            {d.metrics.map((m) => (
+          <section class="metrics" aria-label={t.detail.metrics}>
+            {v.metrics.map((m) => (
               <div class="metric">
                 <span class="m-val">{m.value}</span>
                 <span class="m-lab">{m.label}</span>
@@ -79,8 +95,7 @@ const toc = headings.filter((h) => h.depth === 2)
     <div class="wrap w-body">
       {
         toc.length > 2 && (
-          <nav class="toc" aria-label="本页目录">
-            <p class="label">目录</p>
+          <nav class="toc" aria-label={t.detail.toc}>
             <ol>
               {toc.map((h) => (
                 <li>
@@ -91,95 +106,185 @@ const toc = headings.filter((h) => h.depth === 2)
           </nav>
         )
       }
-      <div class="prose">
-        <Content />
+      <div class="w-main">
+        <div class="prose" set:html={main} />
+
+        {
+          media.shots.length > 0 && (
+            <section class="process" aria-labelledby="pr-h">
+              <h2 id="pr-h">{t.detail.gallery}</h2>
+              <div class="shots">
+                {media.shots.map((s) => (
+                  <figure class:list={['shot', s.half && 'half']}>
+                    <button type="button" class="zoomable" aria-label={t.detail.zoom}>
+                      <Pic pic={s} alt={cap(s) || t.detail.imgAlt(v.title)} width={1600} />
+                    </button>
+                    {cap(s) && <figcaption>{cap(s)}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        {
+          tech && (
+            <details class="tech">
+              <summary>{t.detail.tech}</summary>
+              <div class="prose" set:html={tech} />
+            </details>
+          )
+        }
       </div>
     </div>
 
-    <nav class="wrap pager" aria-label="上一个 / 下一个项目">
-      {prev ? <a href={`/works/${prev.id}`}><span class="label">上一个</span>{prev.data.title}</a> : <span />}
-      {next && <a href={`/works/${next.id}`} class="nx"><span class="label">下一个</span>{next.data.title}</a>}
+    <nav class="wrap pager" aria-label={t.detail.pager}>
+      {prev ? <a href={href(`/works/${prev.id}`)}><span class="label">{t.detail.prev}</span>{view(prev, lang).title}</a> : <span />}
+      {next && <a href={href(`/works/${next.id}`)} class="nx"><span class="label">{t.detail.next}</span>{view(next, lang).title}</a>}
     </nav>
   </article>
+
+  <dialog class="zoom" aria-label={t.detail.gallery}>
+    <img alt="" />
+  </dialog>
 </Base>
 
+<script>
+  // 点图放大：用原生 <dialog>，点任何地方或按 Esc 关闭
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.zoom')
+  const big = dlg?.querySelector('img')
+  if (dlg && big && typeof dlg.showModal === 'function') {
+    document.querySelectorAll<HTMLButtonElement>('.zoomable').forEach((b) =>
+      b.addEventListener('click', () => {
+        const img = b.querySelector('img')
+        if (!img) return
+        big.src = img.currentSrc || img.src
+        big.alt = img.alt
+        dlg.showModal()
+      }),
+    )
+    dlg.addEventListener('click', () => dlg.close())
+  }
+</script>
+
 <style>
-  .overview {
-    display: grid;
-    gap: 8px;
-    margin-top: 36px;
-    padding: 8px 0 0;
-    border-top: 1px solid var(--line-strong);
-  }
-  .overview h2 {
-    font-size: 0.74rem;
-    margin-top: 16px;
-  }
   .w-head {
-    padding-block: clamp(40px, 7vw, 88px) 40px;
     display: grid;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+    padding-block: clamp(20px, 3vw, 40px) 32px;
+  }
+  .w-head:not(:has(.w-banner-fig)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .w-copy {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
   }
   .back {
     color: var(--ink-3);
     text-decoration: none;
-    width: fit-content;
+    font-size: 0.8rem;
   }
   .w-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 6px 14px;
     align-items: center;
   }
   .period {
     color: var(--ink-3);
     font-size: 0.74rem;
   }
-  .award {
-    color: var(--warm);
-    font-size: 0.74rem;
-  }
   h1 {
     font-size: var(--step-3);
+    line-height: 1.15;
     max-width: 18em;
   }
-  .w-en {
-    color: var(--ink-3);
-    font-size: 0.86rem;
-    letter-spacing: 0.02em;
-  }
-  .w-sum-en {
-    max-width: 68ch;
-    color: var(--ink-3);
-    font-size: 0.9rem;
-    line-height: 1.6;
-  }
   .w-sub {
-    font-size: var(--step-1);
+    font-size: 1.06rem;
+    line-height: 1.7;
     color: var(--ink-2);
     max-width: 36em;
   }
-  .w-facts {
-    margin: 12px 0 0;
-    max-width: 760px;
-    border-top: 1px solid var(--line);
+  .w-role {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 0.92rem;
   }
-  .w-facts div {
-    display: grid;
-    grid-template-columns: 72px 1fr;
-    gap: 16px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-    align-items: baseline;
+  .w-team {
+    padding: 2px 10px;
+    font-size: 0.74rem;
+    color: var(--ink-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
   }
-  .w-facts dd {
+  .w-award {
+    font-size: 0.88rem;
+    color: var(--warm);
+  }
+  .w-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
     margin: 0;
-    font-size: 0.94rem;
+    padding: 0;
+  }
+  .w-stack li {
+    padding: 2px 9px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-2);
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 6px;
   }
   .links {
     display: flex;
     gap: 18px;
     flex-wrap: wrap;
+    font-size: 0.92rem;
+  }
+  .w-banner-fig {
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .zoomable {
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: zoom-in;
+  }
+  :global(.w-banner) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--glass-line);
+  }
+  figcaption {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  figcaption::before {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: 1px;
+    align-self: center;
+    background: var(--accent);
   }
   .metrics {
     display: grid;
@@ -187,13 +292,13 @@ const toc = headings.filter((h) => h.depth === 2)
     gap: 1px;
     background: var(--line);
     border: 1px solid var(--line);
-    margin-bottom: 56px;
+    margin-bottom: 48px;
   }
   .metric {
     display: grid;
     gap: 4px;
     align-content: start;
-    padding: 22px 22px 24px;
+    padding: 18px 22px 20px;
     background: var(--bg);
   }
   .m-val {
@@ -213,12 +318,17 @@ const toc = headings.filter((h) => h.depth === 2)
   }
   .w-body {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 180px minmax(0, 1fr);
     gap: 56px;
     align-items: start;
   }
   .w-body:not(:has(.toc)) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .w-main {
+    display: grid;
+    gap: 56px;
+    min-width: 0;
   }
   .toc {
     position: sticky;
@@ -227,7 +337,7 @@ const toc = headings.filter((h) => h.depth === 2)
   .toc ol {
     list-style: none;
     padding: 0;
-    margin: 12px 0 0;
+    margin: 0;
     border-left: 1px solid var(--line);
   }
   .toc a {
@@ -240,11 +350,102 @@ const toc = headings.filter((h) => h.depth === 2)
   .toc a:hover {
     color: var(--ink);
   }
+  /* 数据流：一行横向流程，窄屏自动换行 */
+  .prose :global(.flow-row) {
+    margin-block: 1em;
+  }
+  .prose :global(.flow) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    vertical-align: middle;
+  }
+  .prose :global(.flow i) {
+    padding: 4px 12px;
+    font-size: 0.86rem;
+    font-style: normal;
+    color: var(--ink);
+    background: var(--glass);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+  }
+  .prose :global(.flow b) {
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .prose :global(.tbl) {
+    overflow-x: auto;
+  }
+  .process {
+    display: grid;
+    gap: 20px;
+  }
+  .process h2 {
+    font-size: var(--step-2);
+  }
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .shot {
+    grid-column: 1 / -1;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .shot.half {
+    grid-column: auto;
+  }
+  .shot :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-raise);
+  }
+  /* 技术记录：默认折叠 */
+  .tech {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg-raise);
+  }
+  .tech summary {
+    padding: 16px 20px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tech .prose {
+    padding: 0 20px 18px;
+    font-size: 0.92rem;
+  }
+  dialog.zoom {
+    max-width: min(1500px, 96vw);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: zoom-out;
+  }
+  dialog.zoom::backdrop {
+    background: rgb(5 8 12 / 0.86);
+    backdrop-filter: blur(4px);
+  }
+  dialog.zoom img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 92vh;
+    border-radius: 10px;
+  }
   .pager {
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    margin-top: 80px;
+    margin-top: 72px;
     padding-top: 24px;
     border-top: 1px solid var(--line);
   }
@@ -259,11 +460,32 @@ const toc = headings.filter((h) => h.depth === 2)
     margin-left: auto;
   }
   @media (max-width: 900px) {
+    .w-head,
     .w-body {
       grid-template-columns: minmax(0, 1fr);
     }
     .toc {
       display: none;
+    }
+    /* 窄屏：主图排到技术栈前面，首屏就能看到 */
+    .w-head {
+      gap: 14px;
+      justify-items: start;
+    }
+    .w-copy {
+      display: contents;
+    }
+    .w-banner-fig {
+      justify-self: stretch;
+      margin-block: 6px;
+    }
+    .w-stack {
+      order: 1;
+    }
+  }
+  @media (max-width: 640px) {
+    .shots {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

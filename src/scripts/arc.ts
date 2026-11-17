@@ -18,11 +18,12 @@ let raf = 0
 function measure() {
   if (!arc || !stage) return
   const narrow = innerWidth < 720
-  geo.w = narrow ? Math.round(innerWidth * 0.74) : Math.min(420, Math.round(innerWidth * 0.3))
-  geo.h = Math.max(380, Math.min(narrow ? 560 : 600, stage.clientHeight - 24))
-  geo.step = narrow ? 30 : 20
+  // 竖版卡片，约 3:4；一屏里能看到五张左右
+  geo.h = Math.max(360, Math.min(narrow ? 540 : 600, stage.clientHeight - 28))
+  geo.w = narrow ? Math.round(innerWidth * 0.72) : Math.round(Math.min(400, innerWidth * 0.27, geo.h * 0.76))
+  geo.step = narrow ? 30 : 19
   geo.persp = narrow ? 700 : 1000
-  const gap = narrow ? 18 : 28
+  const gap = narrow ? 16 : 22
   // 相邻卡片之间的弦长 = 卡宽 + 间距
   geo.R = (geo.w + gap) / (2 * Math.sin((geo.step * Math.PI) / 360))
   // 鼓面中心往观众方向推，使相机位于鼓内：正前方卡片只比屏幕平面稍远（缩放约 0.88），

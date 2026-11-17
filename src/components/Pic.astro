@@ -1,0 +1,16 @@
+---
+/** 一张项目配图：成品走 <img>，src/assets 里的原图走 astro:assets。两者都带宽高，不会让版面跳动。 */
+import { Image } from 'astro:assets'
+import type { Pic } from '@/lib/media'
+
+type Props = { pic: Pic; alt: string; class?: string; width?: number; eager?: boolean }
+const { pic, alt, class: cls, width = 1600, eager = false } = Astro.props
+---
+
+{
+  pic.asset ? (
+    <Image class={cls} src={pic.asset} alt={alt} width={Math.min(width, pic.width)} quality={80} loading={eager ? 'eager' : 'lazy'} />
+  ) : (
+    <img class={cls} src={pic.src} alt={alt} width={pic.width} height={pic.height} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  )
+}

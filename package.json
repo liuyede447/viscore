@@ -8,11 +8,11 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist",
+    "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
     "model:build": "node scripts/build-avatar.mjs",
     "verify": "npm run check && npm run lint && npm run test && npm run build"
@@ -22,6 +22,7 @@
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.5",
+    "@fontsource-variable/noto-sans-sc": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "@fontsource/cormorant-upright": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",

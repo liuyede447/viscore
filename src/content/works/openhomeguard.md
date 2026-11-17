@@ -1,54 +1,74 @@
 ---
 title: OpenHomeGuard 鸿蒙智能家居
-subtitle: 软件杯 A9 · ArkTS 控制界面与 ESP32 物联网通信原型
-titleEn: "OpenHomeGuard, a HarmonyOS Smart-home Prototype"
-summaryEn: "Designed an ArkTS control app with six core pages and mapped out MQTT, transport encryption, and HUKS-backed key management for an ESP32 smart-home system. Device-side integration was not completed."
-summary: "软件杯 A9 鸿蒙智能家居：ArkTS App 通过加密 MQTT 控制 ESP32 上的灯光、舵机、空调红外和各类传感器。"
-problem: "赛题的重点是通信安全：指令不能被窃听或篡改，密钥不能明文放在 App 里；而 OpenHarmony 上没有好用的 MQTT 库。"
+titleEn: OpenHomeGuard, a HarmonyOS Smart Home
+summary: "软件杯鸿蒙智能家居：手机 App 通过加密通道控制 ESP32 上的灯光、门禁和空调。"
+summaryEn: "A HarmonyOS smart-home entry for the Software Cup: a phone app controls lights, door access and air conditioning on an ESP32 over an encrypted channel."
+challenge: "OpenHarmony 缺少好用的 MQTT 库，设备指令还要防窃听、防篡改。"
+challengeEn: "OpenHarmony has no convenient MQTT library, and device commands must be protected against eavesdropping and tampering."
 contributions:
-  - "用 ArkTS 完成门禁、灯光、空调、环境、设备、日志 6 个页面"
-  - "在 OpenHarmony 原生 WebSocket 上手写轻量 MQTT 3.1.1 客户端（CONNECT / PUBLISH / SUBSCRIBE）"
-  - "设计两层加密：TLS 1.3 传输 + AES-256-GCM 指令负载，密钥交给 HUKS 保管"
-  - "Docker 部署 EMQX 5.8；ESP32 接 LED×6、舵机×3、PIR、DHT11 和红外发射头"
+  - "用 ArkTS 完成门禁、灯光、空调等 6 个核心页面"
+  - "在鸿蒙原生 WebSocket 上实现轻量 MQTT 客户端"
+  - "设计传输加密、指令加密和系统级密钥保管三层方案"
+contributionsEn:
+  - "Built 6 core pages in ArkTS, including door access, lighting and air conditioning"
+  - "Implemented a lightweight MQTT client on the native HarmonyOS WebSocket"
+  - "Designed a three-layer scheme: transport encryption, command encryption and system-level key storage"
 outcome:
-  - "App 页面与交互完成，整体约 70%，目前暂停"
-  - "后端实时推送、ESP32 固件里的 TLS 与 GCM 解密尚未完成"
+  - "App 页面与 MQTT 客户端完成；设备端加密联调未完成，项目暂停"
+outcomeEn:
+  - "App pages and the MQTT client are complete; encrypted integration on the device side is unfinished and the project is paused"
 period: "2026.03 – 2026.05"
+periodEn: "Mar – May 2026"
 status: paused
+category: robotics-embedded
+tier: more
 domains: [iot, embedded]
 role: App 端与安全通信设计
+roleEn: App side and secure-communication design
 team: 团队项目
+teamEn: Team project
 stack: [ArkTS, ArkUI, DevEco Studio, WebSocket, MQTT 3.1.1, EMQX, TLS, AES-GCM, HUKS, ESP32]
-featured: true
-order: 6
+order: 10
 verified: true
 metrics:
-  - value: 6 页
-    label: 已完成的鸿蒙 App 核心页面
-    context: 软件杯项目记录中的界面及交互原型
+  - value: 6 个
+    valueEn: "6"
+    label: 已完成的 App 核心页面
+    labelEn: Core app pages completed
+    context: 门禁、灯光、空调、环境、设备、日志
+    contextEn: Door access, lighting, air conditioning, environment, devices, logs
 links: []
 ---
 
-## 想解决什么
+## 项目背景
 
-把门禁、照明、空调和环境状态集中到一个鸿蒙应用中，并给设备指令设计一条安全的传输链路。
+软件杯 A9 赛题。赛题的重点是通信安全：指令不能被窃听或篡改，密钥不能明文放在 App 里。同时 OpenHarmony 上没有好用的 MQTT 库。
 
-## 我做了什么
+## 系统功能
 
-- 用 DevEco Studio、ArkTS 和 ArkUI 完成六个核心页面与交互原型。
-- 在 App 侧设计轻量 MQTT 客户端方案，对接 OpenHarmony WebSocket；用 EMQX 作为消息中介，对接 ESP32 设备端。
-- 设计了 TLS 传输、AES-GCM 指令负载加密和 HUKS 密钥管理，分别处理链路、负载和密钥存储。
+`鸿蒙 App ⇄ EMQX 消息中介 ⇄ ESP32 终端`
 
-## 架构
+两段链路都走 TLS。
 
-```
-ArkTS App ──WSS / TLS 1.3──▶ EMQX Broker（Docker）◀──MQTTS / TLS 1.3── ESP32 终端
-   │ HUKS 保管密钥                                     │ LED×6 · 舵机×3 · PIR · DHT11 · 红外发射
-   └──────────── AES-256-GCM 加密的 JSON 指令 ────────────┘
-```
+- 门禁、灯光、空调、环境、设备、日志 6 个功能页面
+- 指令经两层加密传输
+- ESP32 控制 LED、舵机、红外空调，读取人体感应和温湿度
 
-两层加密各管一件事：TLS 1.3 防链路窃听，GCM 的认证标签能发现指令被篡改，HUKS 让密钥不以明文出现在代码里。红外发射头能控美的、格力空调。
+## 我负责的工作
 
-## 做到哪一步
+- **App 界面**：用 ArkTS / ArkUI 完成 6 个核心页面与交互。
+- **MQTT 客户端**：在 OpenHarmony 原生 WebSocket 上按 MQTT 3.1.1 实现轻量客户端（CONNECT / PUBLISH / SUBSCRIBE），用 Docker 部署的 EMQX 作为消息中介。
+- **安全方案**：设计两层加密，TLS 1.3 防链路窃听，AES-256-GCM 的认证标签发现指令篡改；密钥交给 HUKS 保管，不以明文出现在代码里。
 
-项目目前暂停。可追溯到原型界面、交互和通信方案；真实后端推送、ESP32 侧的加密联调未完成。源码目前未找到，这里按当时的开发记录展示。
+## 难点与解决
+
+**没有现成的 MQTT 库。** 没有引入第三方库，在原生 WebSocket 上按 MQTT 3.1.1 协议自己实现连接、发布和订阅报文。
+
+## 结果
+
+- App 页面、交互和 MQTT 客户端完成，整体约 70%。
+- 后端实时推送、ESP32 固件里的 TLS 与 GCM 解密未完成，项目暂停。
+
+## 复盘
+
+- 设备端联调没完成，安全方案没有经过端到端验证。源码目前没找到，展示依据是当时的开发记录。

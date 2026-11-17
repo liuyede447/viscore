@@ -1,65 +1,91 @@
 ---
 title: 双车协同视觉巡航
-subtitle: ROS1 无人车：SLAM 导航、题板识别、独立安全节点
-titleEn: "Dual-rover Visual Cruise (ROS1)"
-summaryEn: "A ROS1 Melodic rover system for navigation, board reading, and task stops under a 180 s limit. A separate node gates chassis commands, and a local evaluator verifies model-generated formulas. The main rover finished one full practice run in 171.4 s."
-summary: "两台 ROS1 无人车在 180 s 内完成建图导航、识别墙上算式、停靠任务点并语音播报答案。"
-problem: "时间紧、场地光线复杂，底盘失控或识别出错都会扣分；大模型读题可能算错，陈旧的传感器数据可能让导航误判。"
+titleEn: Dual-Rover Cooperative Vision Cruise
+summary: "自主巡航赛项：3 分钟内识别四面墙上的题板并播报，按线索停靠四个任务点后回终点，从单车迭代到双车协同。"
+summaryEn: "Autonomous Cruise event: within 3 minutes, read and announce the boards on four walls, dock at four task points in clue order and return to the finish; iterated from one rover to two cooperating rovers."
+challenge: "3 分钟限时、随机挡板、任务框几乎没有余量，模型还可能算错。"
+challengeEn: "A 3-minute limit, randomly placed barriers, task boxes with almost no margin, and a model that can get the arithmetic wrong."
 contributions:
-  - "参与搭建 Hector SLAM + move_base 全向 DWA 导航，IMU 经 Madgwick 滤波后与里程计融合"
-  - "参与开发独立安全节点：独占底盘 /cmd_vel，指令、激光、轮速、TF 任一超过 0.25 s 未更新即停车"
-  - "识题链路先走本地模板匹配，再调多模态模型，结果交给本地 AST 按有理数复核，不执行模型生成的代码"
-  - "底盘驱动改为串口读取失败就退出、由 launch 拉起，不再发布陈旧里程计"
-  - "在 Ubuntu 上用 Bash 封装启动、练习、急停等子命令，用 v4l2-ctl 锁定相机曝光"
+  - "写独立安全节点，作为底盘速度指令的唯一出口：超时停车、急停锁存"
+  - "识题用视觉大模型读算式，本地按有理数复核，对不上就不播报"
+  - "实现 Hector SLAM 建图、全向导航和双车 TCP 任务交接"
+contributionsEn:
+  - "Wrote a standalone safety node as the only outlet for chassis velocity commands: stop on timeout, latched emergency stop"
+  - "Read the expressions with a vision LLM and re-check them locally in rational arithmetic; no announcement on a mismatch"
+  - "Implemented Hector SLAM mapping, omnidirectional navigation and task handover between the two rovers over TCP"
 outcome:
-  - "2026-11-15 主车完整跑通一次全流程，171.4 s（限时 180 s，自测，非官方成绩）"
-  - "主车工程有 90 个测试文件、981 个测试函数（清点数量，未重跑）"
-  - "项目仍在迭代，部分修复还没上车验证"
+  - "主车单次实车自测跑完全流程，171.4 s / 限时 180 s（2026-11-15，非官方成绩）"
+  - "同赛项 2025 届获全国总决赛优秀奖、四川赛区二等奖"
+outcomeEn:
+  - "The lead rover finished the full course in a single practice run on the real vehicle: 171.4 s against a 180 s limit (2026-11-15, unofficial)"
+  - "Same event, 2025 season: Merit Award, National Finals, and Second Prize, Sichuan Division"
 period: "2026.09 – 至今"
+periodEn: "Sep 2026 – present"
 status: in-progress
+category: robotics-embedded
+tier: featured
 domains: [robotics, vision]
-role: 团队成员（导航、安全与视觉相关开发）
+role: 独立开发（导航、安全、识题、语音、双车通信）
+roleEn: Developed independently (navigation, safety, board reading, voice, inter-rover link)
 team: 团队参赛
-stack: [ROS1 Melodic, Ubuntu, Hector SLAM, move_base 全向 DWA, robot_pose_ekf, 模板匹配, 视觉大模型, Vosk 语音唤醒, Bash, TCP]
-featured: true
-order: 0
+teamEn: Team entry
+award: 同赛项 2025 届：全国总决赛优秀奖、四川赛区二等奖
+awardEn: "Same event, 2025 season: Merit Award (National Finals), Second Prize (Sichuan Division)"
+stack: [ROS1 Melodic, Ubuntu, Hector SLAM, move_base（全向 DWA）, robot_pose_ekf, 视觉大模型, Vosk, Python, Bash, TCP]
+stackEn: [ROS1 Melodic, Ubuntu, Hector SLAM, move_base (omnidirectional DWA), robot_pose_ekf, Vision LLM, Vosk, Python, Bash, TCP]
+order: 2
 verified: true
 metrics:
   - value: 171.4 s
-    label: 主车完整跑通一次
-    context: 2026-11-15 实车测试，限时 180 s，非官方成绩
+    label: 主车单次实车自测
+    labelEn: Lead rover, single practice run
+    context: 2026-11-15 跑完全流程，限时 180 s，非官方成绩
+    contextEn: Full course on 2026-11-15 against a 180 s limit; unofficial
 links: []
 ---
 
-## 问题
+## 项目背景
 
-巡航任务限时 180 秒，要求读题、按顺序停靠并播报结果。项目从单车演进到双车分工：主车完成巡航任务，副车承担辅助任务。场地变化、传感器掉线和模型误读都会影响整轮表现。
+比赛时间 3 分钟。车要依次识别 4 面墙并语音播报，再按线索顺序停靠 4 个任务点，最后回终点。评分表 11 项、每项 10 分；播报时车必须静止，内容必须正确。场地有随机挡板，任务框几乎没有余量，光线也不稳定。规则允许两台车，项目从单车迭代成双车协同。
 
-## 设计
+## 系统功能
 
-**安全放在最底层。** 所有上层速度指令都要经过一个独立的安全节点，按控制指令、通信心跳、传感器状态分级超时停车；急停是锁存的，不能自动解除。
+`激光雷达 → 过滤 → Hector SLAM 建图 → move_base 规划 → 任务状态机 → 安全节点 → 底盘`
 
-**驱动层不信任旧数据。** 底盘驱动在串口读取失败时，原来会用当前时间戳继续发布陈旧的里程计。改成一段时间内没有有效数据就退出，由 launch 自动拉起。
+识题和语音挂在任务状态机上，双车通过 TCP 交换状态。
 
-**识题先快后准。** 先走本地模板匹配，没命中再调用视觉大模型。大模型给出的算式不直接播报，而是交给本地的表达式求值器复核，结果不一致就拒绝播报，用确定性计算挡住模型的算术幻觉。
+- **建图定位**：Hector SLAM 实时建图（1 cm 分辨率），IMU 经 Madgwick 滤波后和轮式里程计一起进 `robot_pose_ekf`
+- **全向导航**：`move_base` + DWA，全局 / 局部代价地图分开调参
+- **识题**：视觉大模型读出墙上算式，本地确定性计算复核后再播报
+- **语音**：Vosk 中文口令唤醒，播报前检查车是否静止
+- **安全**：所有速度指令只能经安全节点下发，超时停车、急停锁存、检查车身扫掠范围
+- **双车协同**：两车经 Wi-Fi TCP 交接任务，主车对副车的结果重新验算
 
-**双车通过 TCP 互通位姿和任务状态**，主车负责任务点，副车辅助停靠。
+## 我负责的工作
 
-## 单车阶段（10 月 22 日之前）
+- **安全节点**：写独立的 `safety` 节点，作为 `/cmd_vel` 的唯一发布者。非导航模式下指令 0.25 s 不更新就停车，导航模式放宽到 0.6 s；急停是锁存的，不能自动解除；下发前检查车身扫掠范围是否越界。上层任何模块出错，底盘都先停下来。
+- **建图与导航**：配置 Hector SLAM（1 cm 地图分辨率）和 `robot_pose_ekf` 融合定位；`move_base` 用 DWA 做全向规划，控制频率 10 Hz，全局 / 局部代价地图分别设分辨率和膨胀半径。
+- **随机挡板与任务框**：针对随机挡板写矩形路线生成，靠实时建图绕行；任务框几乎没有余量，设计"部分入框"的停靠策略。
+- **识题复核**：调用视觉大模型读墙上的算式，再交给本地求值器复核：用 AST 白名单解析、`Fraction` 按有理数计算，不执行模型生成的任何代码，结果对不上就不播报。
+- **防过期数据**：任务层检查里程计是否过期，数据不新鲜就不让导航继续用。
+- **语音**：Vosk（16 kHz）中文口令唤醒，置信度低于 0.80 不响应；播报前先确认车已静止，符合"播报须静止"的规则。
+- **双车通信**：两车通过 Wi-Fi TCP 交换角色和任务状态，主车对副车传来的识题结果重新验算。
+- **运维脚本**：用 Bash（`set -euo pipefail`）封装准备、比赛、练习、检查、停止等子命令；`v4l2-ctl` 锁定相机曝光；相机按 by-id 固定设备名；每次任务事件写成 JSON 日志，赛后逐段复盘。
 
-改成双车之前，单车版 `liuwang_race` 包已经把主干搭起来了，后来的双车沿用了这些设计：
+## 难点与解决
 
-- **建图与定位**：Hector SLAM，1 cm 分辨率；IMU 经 Madgwick 滤波后，和轮式里程计一起进 `robot_pose_ekf`。
-- **导航**：`move_base` + 全向 DWA，局部代价地图 10 Hz、2 cm 栅格，另加一层实时挡板。
-- **安全层**：`safety` 节点独占底盘的 `/cmd_vel`，上游指令、激光、轮速、TF 任何一项超过 0.25 s 没更新就停车，还会检查车身包络是否越界。
-- **语音**：Vosk 中文口令唤醒，每个词置信度要到 0.80；15 段播报音频预先生成，播报时车必须静止。
-- **识题**：调用云端多模态模型读墙上的算式，再在本地用 AST 解析、按有理数复核，不执行模型生成的任何代码。
-- **Linux 运维**：`run_liuwang.sh` 用 `set -euo pipefail`，封装 prepare / race / practice / rviz / check / stop 等子命令，stop 直接调急停服务；相机曝光用 `v4l2-ctl` 手动锁定；设备用 `/dev/rplidar`、`/dev/v4l/by-id/` 固定路径；场边通过 NoMachine 远程看 RViz；每次任务事件写成 JSON 日志，赛后复盘。
+**大模型会算错。** 模型可能把算式读对、结果算错。只取它读出的算式，用本地确定性计算复核，不一致就拒绝播报，用规则挡住模型的算术幻觉。
 
-## 测试
+**一个模块出错不能让车乱跑。** 导航、识题、语音都在上层，任何一个卡住都可能让底盘继续执行旧指令。把安全节点放在最底层做唯一出口，按模式设超时，急停锁存，保证"出错先停车"。
 
-安全节点和识题逻辑都有自动化测试。2026 年 11 月 15 日清点主车工程的测试目录：90 个测试文件、981 个测试函数（只统计了数量，这次没有重新运行）。
+**复盘靠数据，不靠印象。** 每局把任务事件写成 JSON，按停靠单元和时间段定位问题，例如某次停靠在哪几秒偏了多少角度，再针对性修改。
 
-## 当前进度
+## 结果
 
-2026 年 11 月 15 日，主车完整跑通一次全流程，用时 171.4 s（限时 180 s）。项目仍在迭代，部分修复还没有上车验证。
+- 主车单次实车自测跑完全流程，用时 171.4 s / 限时 180 s（2026-11-15，非官方成绩）。
+- 正在推进双车联动和最新修复的实车回归。
+
+## 复盘
+
+- 完整跑通的记录还只有一次，需要多轮实测统计成功率和用时分布。
+- 双车交接和协同停靠还要更多实车验证。

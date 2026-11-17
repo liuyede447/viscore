@@ -2,22 +2,16 @@
 import Base from '@/layouts/Base.astro'
 import Status from '@/components/Status.astro'
 import { RESEARCH } from '@/data/research'
+import { useI18n } from '@/i18n'
 
-const PAPER: Record<string, string> = {
-  published: '已发表',
-  submitted: '已投稿',
-  'under-review': '审稿中',
-  planned: '规划中',
-  unconfirmed: '论文状态待更新',
-  none: '无论文',
-}
+const { t, href, pick } = useI18n(Astro)
 ---
 
-<Base title="研究" description="刘烨德的研究记录：无人机小目标检测的定位损失与端侧代价、极小目标检测中的标签分配稳定性。只写已经能确认的结论。">
+<Base title={t.research.title} description={t.research.description}>
   <section class="wrap page-head">
-    <p class="label"><b>RESEARCH</b> · 问题 → 方法 → 发现 → 局限</p>
-    <h1>研究</h1>
-    <p class="intro">本科阶段的研究探索。没有正式发表的工作不写成论文成果；没有带来增益的实验，同样写进结果。</p>
+    <p class="label">{t.research.label}</p>
+    <h1>{t.research.title}</h1>
+    <p class="intro">{t.research.intro}</p>
   </section>
 
   <div class="wrap">
@@ -28,32 +22,32 @@ const PAPER: Record<string, string> = {
             <span class="mono idx">R{String(i + 1).padStart(2, '0')}</span>
             <div class="res-meta">
               <Status status={r.status} />
-              <span class="mono paper">{PAPER[r.paperStatus]}</span>
+              <span class="mono paper">{t.research.paper[r.paperStatus]}</span>
             </div>
-            <h2>{r.title}</h2>
+            <h2>{pick(r.title)}</h2>
           </header>
           <div class="res-body">
             <section>
-              <h3 class="label">研究问题</h3>
-              <p class="q">{r.question}</p>
+              <h3 class="label">{t.research.question}</h3>
+              <p class="q">{pick(r.question)}</p>
             </section>
             <section>
-              <h3 class="label">方法</h3>
-              <ul>{r.approach.map((a) => <li>{a}</li>)}</ul>
+              <h3 class="label">{t.research.approach}</h3>
+              <ul>{r.approach.map((a) => <li>{pick(a)}</li>)}</ul>
             </section>
             <section>
-              <h3 class="label">发现</h3>
-              <ul class="find">{r.findings.map((a) => <li>{a}</li>)}</ul>
+              <h3 class="label">{t.research.findings}</h3>
+              <ul class="find">{r.findings.map((a) => <li>{pick(a)}</li>)}</ul>
             </section>
             <section>
-              <h3 class="label">局限与说明</h3>
-              <ul>{r.limits.map((a) => <li>{a}</li>)}</ul>
+              <h3 class="label">{t.research.limits}</h3>
+              <ul>{r.limits.map((a) => <li>{pick(a)}</li>)}</ul>
             </section>
             <footer>
-              {r.work && <a href={`/works/${r.work}`}>完整项目复盘 →</a>}
+              {r.work && <a href={href(`/works/${r.work}`)}>{t.research.fullWork}</a>}
               {r.links.map((l) => (
                 <a href={l.href} target="_blank" rel="noopener">
-                  {l.label} ↗
+                  {pick(l.label)} ↗
                 </a>
               ))}
             </footer>

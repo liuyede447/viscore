@@ -1,293 +1,205 @@
 ---
 /**
- * 公开版简历：与网站共用同一份数据（作品 / 荣誉 / 课程 / 能力），用 scripts/make-resume.mjs 导出 PDF。
- * 只放邮箱、GitHub、ORCID 和网站，不放电话。
+ * 简历中心：三份按投递方向排版的单页 PDF（PDF 本身是中文，英文页会注明）。
+ * 每份都能在页面里直接看（第一页的预览图）、在新标签打开原 PDF、或者下载。
+ * 预览图由 PDF 渲染得到，换了 PDF 要重新生成同名 .webp。
  */
-import '@fontsource-variable/space-grotesk'
-import '@fontsource/jetbrains-mono/400.css'
-import { SITE, DOMAIN_LABEL } from '@/config/site'
-import { getWorks } from '@/lib/content'
-import { visibleTimeline } from '@/data/timeline'
-import { COURSES } from '@/data/courses'
-import { CAPABILITIES } from '@/data/skills'
+import Base from '@/layouts/Base.astro'
+import { RESUMES } from '@/config/site'
+import { useI18n } from '@/i18n'
 
-const works = await getWorks()
-const PICK = ['jetson-industrial', 'steel-ball-2026', 'aim-k230', 'ros-shooter', 'dual-rover', 'openhomeguard', 'qpc-yolo26', 'cumcm-2026-b', 'clip-tta', 'sentry']
-const picked = PICK.flatMap((id) => works.find((w) => w.id === id) ?? [])
-const honors = visibleTimeline().filter((t) => t.kind === 'award')
-const others = visibleTimeline().filter((t) => t.kind === 'role' || t.kind === 'certificate')
-const topCourses = COURSES.flatMap((g) => g.items)
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 8)
-const email = SITE.links.find((l) => l.href.startsWith('mailto:'))
+const { t, pick } = useI18n(Astro)
 ---
 
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>刘烨德 · 简历</title>
-    <link rel="icon" href="/favicon.svg" />
-  </head>
-  <body>
-    <main class="page">
-      <header class="top">
-        <div>
-          <h1>刘烨德 <span lang="en">Liu Yede</span></h1>
-          <p class="role">视觉 · 嵌入式 · 物联网 · ROS / Linux · 深度学习 · AI 开发</p>
-        </div>
-        <ul class="contact">
-          {email && <li>{email.href.replace('mailto:', '')}</li>}
-          <li>github.com/liuyede447</li>
-          <li>ORCID 0009-0004-1760-860X</li>
-          <li>viscore.top</li>
-        </ul>
-      </header>
+<Base title={t.resume.title} description={t.resume.description}>
+  <section class="wrap page-head">
+    <p class="label">{t.resume.label(RESUMES.length)}</p>
+    <h1>{t.resume.title}</h1>
+    <div class="filters rs-tabs" role="group" aria-label={t.resume.tabsAria}>
+      {
+        RESUMES.map((r, i) => (
+          <button type="button" data-v={r.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {pick(r.name)}
+          </button>
+        ))
+      }
+    </div>
+  </section>
 
-      <section>
-        <h2>教育 <span lang="en">Education</span></h2>
-        <div class="edu">
-          <p><b>四川师范大学</b> · 物理与电子工程学院 · 通信工程本科</p>
-          <p class="mono">2024.09 – 2028.06</p>
-        </div>
-        <p class="courses">
-          部分课程：{topCourses.map((c, i) => (
-            <>
-              {i > 0 && '，'}
-              {c.title} {c.score}
-            </>
-          ))}
-        </p>
-        <p class="courses">{others.map((o) => o.title).join('；')}</p>
-      </section>
-
-      <section>
-        <h2>技能 <span lang="en">Skills</span></h2>
-        <dl class="skills">
-          {CAPABILITIES.map((c) => (
-            <div>
-              <dt>{DOMAIN_LABEL[c.domain].zh}</dt>
-              <dd>{c.stack.join(' · ')}</dd>
+  <section class="wrap rs-stage">
+    {
+      RESUMES.map((r, i) => (
+        <article class="rs" id={`rs-${r.id}`} data-panel={r.id}>
+          <a class="rs-paper" href={r.pdf} target="_blank" rel="noopener" aria-label={t.resume.openAria(pick(r.name))}>
+            <img src={r.preview} alt={t.resume.previewAlt(pick(r.name))} width="1406" height="1988" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" />
+            <span class="rs-zoom" aria-hidden="true">{t.resume.zoom}</span>
+          </a>
+          <aside class="rs-side">
+            <p class="label"><b>0{i + 1}</b></p>
+            <h2>{pick(r.name)}</h2>
+            <p class="rs-for">{pick(r.focus)}</p>
+            <div class="rs-actions">
+              <a class="btn btn-primary" href={r.pdf} download={r.file} data-act="download">{t.resume.download}<span class="btn-ic down" aria-hidden="true">↓</span></a>
+              <a class="btn" href={r.pdf} target="_blank" rel="noopener" data-act="open">{t.resume.open}<span class="btn-ic" aria-hidden="true">↗</span></a>
             </div>
-          ))}
-        </dl>
-      </section>
+            {t.resume.pdfNote && <p class="rs-note">{t.resume.pdfNote}</p>}
+            <dl class="rs-meta">
+              <div><dt>{t.resume.format}</dt><dd>{t.resume.formatValue}</dd></div>
+              <div><dt>{t.resume.size}</dt><dd>{r.size}</dd></div>
+            </dl>
+          </aside>
+        </article>
+      ))
+    }
+  </section>
 
-      <section>
-        <h2>项目经历 <span lang="en">Projects</span></h2>
-        {picked.map((w) => (
-          <article class="proj">
-            <header>
-              <h3>{w.data.title}</h3>
-              <span class="meta">
-                {w.data.role}
-                {w.data.award && <b> · {w.data.award}</b>}
-              </span>
-              <span class="mono when">{w.data.period}</span>
-            </header>
-            <p class="sum">{w.data.summary}</p>
-            <ul>
-              {w.data.contributions.slice(0, 2).map((c) => <li>{c}</li>)}
-              <li class="out">结果：{w.data.outcome.slice(0, 2).join('；')}</li>
-            </ul>
-            <p class="stack mono">{w.data.stack.slice(0, 7).join(' · ')}</p>
-          </article>
-        ))}
-      </section>
+  <script>
+    // 没有脚本时三份依次排开；有脚本时一次只显示选中的一份，地址栏带 ?v= 便于直接分享某一份
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.rs-tabs button')]
+    const panels = [...document.querySelectorAll<HTMLElement>('.rs')]
+    const show = (id: string | null) => {
+      const tab = tabs.find((t) => t.dataset.v === id) ?? tabs[0]
+      if (!tab) return
+      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)))
+      panels.forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.v))
+    }
+    tabs.forEach((t) =>
+      t.addEventListener('click', () => {
+        const url = new URL(location.href)
+        url.searchParams.set('v', t.dataset.v ?? '')
+        history.replaceState(null, '', url)
+        show(t.dataset.v ?? null)
+      }),
+    )
+    show(new URLSearchParams(location.search).get('v'))
+  </script>
+</Base>
 
-      <section>
-        <h2>竞赛荣誉 <span lang="en">Honors</span></h2>
-        <ul class="honors">
-          {honors.map((h) => <li>{h.title}{h.detail && <span>（{h.detail}）</span>}</li>)}
-        </ul>
-      </section>
-
-      <p class="foot mono">完整项目复盘：viscore.top/works</p>
-    </main>
-  </body>
-</html>
-
-<style is:global>
-  @page {
-    size: A4;
-    margin: 12mm 13mm;
+<style>
+  .rs-note {
+    margin-top: -6px;
+    font-size: 0.82rem;
+    color: var(--ink-3);
   }
-  * {
-    box-sizing: border-box;
+  .rs-tabs {
+    margin-top: 6px;
   }
-  html {
-    background: #e9ecef;
-    color: #1d2329;
+  .rs-stage {
+    display: grid;
+    gap: clamp(40px, 6vw, 80px);
+    padding-bottom: clamp(56px, 8vw, 112px);
   }
-  body {
-    margin: 0;
-    font-family: 'Space Grotesk Variable', 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-    font-size: 9.2pt;
-    line-height: 1.45;
+  .rs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: start;
   }
-  .mono {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  .rs[hidden] {
+    display: none;
   }
-  .page {
-    max-width: 210mm;
-    margin: 24px auto;
-    padding: 14mm 15mm;
+  /* 纸张：白底预览图浮在暗色背景上 */
+  .rs-paper {
+    position: relative;
+    display: block;
+    max-width: 760px;
+    overflow: hidden;
     background: #fff;
-    box-shadow: 0 4px 30px rgb(0 0 0 / 0.12);
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.08),
+      0 40px 90px -30px rgb(0 0 0 / 0.9),
+      0 0 120px -40px rgb(125 211 252 / 0.35);
+    transition: transform 0.5s var(--ease), box-shadow 0.5s;
   }
-  @media print {
-    html {
-      background: #fff;
-    }
-    .page {
-      margin: 0;
-      padding: 0;
-      max-width: none;
-      box-shadow: none;
-    }
+  .rs-paper img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
-  .top {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
+  .rs-paper:hover {
+    transform: translateY(-6px);
+  }
+  .rs-zoom {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    color: #0a0d14;
+    background: rgb(244 241 234 / 0.94);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s, transform 0.3s var(--ease);
+  }
+  .rs-paper:hover .rs-zoom,
+  .rs-paper:focus-visible .rs-zoom {
+    opacity: 1;
+    transform: none;
+  }
+  .rs-side {
+    position: sticky;
+    top: 100px;
+    display: grid;
     gap: 16px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #1d2329;
+    padding: clamp(22px, 2.4vw, 30px);
+    background:
+      radial-gradient(80% 60% at 100% 0%, rgb(125 211 252 / 0.14), transparent 70%),
+      var(--bg-raise);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius);
   }
-  h1 {
-    margin: 0;
-    font-size: 22pt;
-    letter-spacing: 0.04em;
+  .rs-side h2 {
+    font-size: var(--step-2);
+    line-height: 1.15;
   }
-  h1 span {
-    font-size: 11pt;
-    font-weight: 400;
-    color: #5b6670;
-    margin-left: 6px;
+  .rs-for {
+    font-size: 0.92rem;
+    color: var(--ink-2);
   }
-  .role {
-    margin: 4px 0 0;
-    color: #2f7f72;
-    font-size: 9.6pt;
+  .rs-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 4px;
   }
-  .contact {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    text-align: right;
-    font-size: 8.6pt;
-    color: #3a444d;
-  }
-  section {
-    margin-top: 9px;
-  }
-  h2 {
-    margin: 0 0 6px;
-    padding-bottom: 3px;
-    font-size: 11pt;
-    border-bottom: 1px solid #c9d0d6;
-    color: #1d2329;
-  }
-  h2 span {
-    font-size: 8pt;
-    font-weight: 400;
-    color: #7a858f;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  p {
-    margin: 0;
-  }
-  .edu {
-    display: flex;
+  .rs-actions .btn {
+    width: 100%;
     justify-content: space-between;
   }
-  .courses {
-    color: #3a444d;
-    font-size: 8.8pt;
-    margin-top: 2px;
-  }
-  .skills {
-    margin: 0;
+  .rs-meta {
     display: grid;
-    gap: 2px;
+    gap: 0;
+    margin: 4px 0 0;
+    font-size: 0.82rem;
   }
-  .skills div {
-    display: grid;
-    grid-template-columns: 100px 1fr;
-    gap: 8px;
-  }
-  .skills dt {
-    font-weight: 600;
-  }
-  .skills dd {
-    margin: 0;
-    color: #3a444d;
-    font-size: 8.8pt;
-  }
-  .proj {
-    padding: 6px 0;
-    border-bottom: 1px dashed #dde2e6;
-    break-inside: avoid;
-  }
-  .proj:last-child {
-    border-bottom: 0;
-  }
-  .proj header {
+  .rs-meta div {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
   }
-  .proj h3 {
+  .rs-meta dt {
+    color: var(--ink-3);
+  }
+  .rs-meta dd {
     margin: 0;
-    font-size: 10pt;
+    font-family: var(--font-mono);
+    color: var(--ink-2);
   }
-  .meta {
-    color: #5b6670;
-    font-size: 8.6pt;
-  }
-  .meta b {
-    color: #a86b1e;
-    font-weight: 600;
-  }
-  .when {
-    margin-left: auto;
-    color: #5b6670;
-    font-size: 8.4pt;
-    white-space: nowrap;
-  }
-  .sum {
-    margin-top: 1px;
-  }
-  .proj ul {
-    margin: 2px 0 0;
-    padding-left: 14px;
-    color: #2b333a;
-    font-size: 8.9pt;
-  }
-  .proj li.out {
-    color: #1d2329;
-    font-weight: 600;
-  }
-  .stack {
-    margin-top: 2px;
-    color: #2f7f72;
-    font-size: 7.8pt;
-  }
-  .honors {
-    margin: 0;
-    padding-left: 14px;
-    font-size: 9pt;
-  }
-  .honors span {
-    color: #5b6670;
-  }
-  .foot {
-    margin-top: 12px;
-    text-align: right;
-    font-size: 7.6pt;
-    color: #8a949d;
+  @media (max-width: 860px) {
+    .rs {
+      grid-template-columns: 1fr;
+    }
+    /* 窄屏先给按钮，再给预览 */
+    .rs-side {
+      position: static;
+      order: -1;
+    }
+    .rs-zoom {
+      opacity: 1;
+      transform: none;
+    }
   }
 </style>

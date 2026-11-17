@@ -1,0 +1,319 @@
+---
+/**
+ * 荣誉环：证书卡片围成一圈（CSS 3D），默认只显示工程竞赛，其他类别点筛选才出现。
+ * 服务端输出的是平铺网格（data-mode="flat"），脚本在允许动效时切到环形；见 src/scripts/honors-ring.ts。
+ */
+import { HONORS, HONOR_LEVEL } from '@/data/honors'
+import { useI18n } from '@/i18n'
+
+const { lang, t } = useI18n(Astro)
+const en = lang === 'en'
+
+const count = (g: string) => HONORS.filter((h) => g === 'all' || h.group === g).length
+const GROUPS = [
+  { g: 'eng', text: t.honors.eng },
+  { g: 'other', text: t.honors.other },
+  { g: 'all', text: t.honors.all },
+]
+const items = HONORS.map((h) => ({ ...h, title: en ? h.titleEn : h.title, prize: en ? h.prizeEn : h.prize, level: en ? HONOR_LEVEL[h.level] : h.level }))
+---
+
+<section class="wrap section-tight hr" data-mode="flat" aria-labelledby="hr-h">
+  <div class="section-head">
+    <h2 id="hr-h">{t.honors.title}</h2>
+    <div class="filters hr-filters" role="group" aria-label={t.honors.filterAria}>
+      {GROUPS.map((x) => <button type="button" data-g={x.g} aria-pressed={x.g === 'eng' ? 'true' : 'false'}>{x.text} <sup>{count(x.g)}</sup></button>)}
+    </div>
+  </div>
+  <p class="hr-sub">{t.honors.sub}</p>
+
+  <div class="hr-stage">
+    <div class="hr-floor" aria-hidden="true"></div>
+    <div class="hr-ring">
+      {
+        items.map((h) => (
+          <button
+            type="button"
+            class="hr-card"
+            hidden={h.group !== 'eng'}
+            data-g={h.group}
+            data-title={h.title}
+            data-level={h.level}
+            data-date={h.date}
+            data-prize={h.prize}
+            data-full={`/images/honors/${h.file}.jpg`}
+            data-fw={h.full[0]}
+            data-fh={h.full[1]}
+            aria-label={`${h.title}, ${h.date} · ${h.level} · ${h.prize}, ${t.honors.viewLarge}`}
+          >
+            <span class="hr-paper">
+              <img src={`/images/honors/${h.file}.webp`} alt="" draggable="false" width={h.thumb[0]} height={h.thumb[1]} loading="lazy" decoding="async" />
+            </span>
+            <span class="hr-tile">
+              <b>{h.title}</b>
+              <i>{h.date} · {h.level} · {h.prize}</i>
+            </span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="hr-cap">
+    <p class="hr-t"></p>
+    <p class="hr-m"><span class="hr-lv"></span><span class="hr-d"></span></p>
+  </div>
+  <p class="hr-ctl">
+    <button type="button" class="hr-pause" aria-pressed="false" data-pause={t.honors.pause} data-resume={t.honors.resume}>{t.honors.pause}</button>
+    <span class="hr-hint mono" aria-hidden="true">{t.honors.hint}</span>
+  </p>
+
+  <dialog class="hr-dlg" aria-label={t.honors.dialog}>
+    <img alt="" />
+    <p></p>
+  </dialog>
+</section>
+
+<script>
+  import '@/scripts/honors-ring'
+</script>
+
+<style>
+  .hr-sub {
+    margin-top: -8px;
+    font-size: 0.9rem;
+    color: var(--ink-3);
+  }
+
+  /* ---------- 环形 ---------- */
+  .hr[data-mode='ring'] .hr-stage {
+    position: relative;
+    height: clamp(380px, 58vh, 580px);
+    margin-top: 8px;
+    overflow: hidden;
+    perspective: 1400px;
+    perspective-origin: 50% 38%;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .hr[data-mode='ring'] .hr-stage:active {
+    cursor: grabbing;
+  }
+  .hr.is-dragging {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 两侧淡出到页面底色 */
+  .hr[data-mode='ring'] .hr-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--bg) 0%, transparent 16%, transparent 84%, var(--bg) 100%);
+  }
+  .hr-floor {
+    display: none;
+  }
+  .hr[data-mode='ring'] .hr-floor {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    width: 70%;
+    height: 90px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgb(255 217 179 / 0.14), transparent 70%);
+    filter: blur(6px);
+  }
+  .hr[data-mode='ring'] .hr-ring {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+  }
+  .hr-card {
+    display: block;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .hr[data-mode='ring'] .hr-card {
+    position: absolute;
+    left: calc(var(--hr-w, 300px) / -2);
+    top: calc(var(--hr-w, 300px) * -0.36);
+    width: var(--hr-w, 300px);
+    height: calc(var(--hr-w, 300px) * 0.72);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .hr-paper {
+    display: block;
+    overflow: hidden;
+    background: #f4f1ea;
+    border-radius: 8px;
+    outline: 1px solid transparent;
+    outline-offset: 4px;
+    box-shadow: 0 18px 40px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+    transition: box-shadow var(--dur-3), outline-color var(--dur-3);
+  }
+  .hr[data-mode='ring'] .hr-paper {
+    position: absolute;
+    inset: 0;
+  }
+  .hr-paper img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #f4f1ea;
+  }
+  /* 正前方那张：桃色描边 */
+  .hr-card.is-front .hr-paper {
+    outline-color: rgb(255 217 179 / 0.6);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.55), 0 0 40px rgb(255 217 179 / 0.18);
+  }
+  .hr-card:focus-visible {
+    outline: none;
+  }
+  .hr-card:focus-visible .hr-paper {
+    outline: 2px solid var(--accent);
+  }
+  .hr[data-mode='ring'] .hr-tile {
+    display: none;
+  }
+  .hr-cap {
+    min-height: 64px;
+    margin-top: 6px;
+    text-align: center;
+  }
+  .hr-t {
+    font-family: var(--font-sans);
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .hr-m {
+    margin-top: 4px;
+    font-size: 0.84rem;
+    color: var(--ink-2);
+  }
+  .hr-lv {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 1px 9px;
+    font-size: 0.74rem;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+  }
+  .hr-lv:empty {
+    display: none;
+  }
+  .hr-ctl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 14px;
+    margin-top: 6px;
+  }
+  .hr-hint {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+  .hr-pause {
+    min-height: 32px;
+    padding: 4px 14px;
+    font: inherit;
+    font-size: 0.78rem;
+    color: var(--ink-2);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color var(--dur-2), border-color var(--dur-2);
+  }
+  .hr-pause:hover,
+  .hr-pause[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* ---------- 平铺（没有脚本，或要求减少动态） ---------- */
+  .hr[data-mode='flat'] .hr-ring {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .hr[data-mode='flat'] .hr-card {
+    display: grid;
+    gap: 10px;
+    padding: 8px 8px 12px;
+    background: var(--bg-raise);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .hr[data-mode='flat'] .hr-paper {
+    aspect-ratio: 4 / 3;
+    box-shadow: none;
+    border-radius: 6px;
+  }
+  .hr[data-mode='flat'] .hr-card.is-front:not(:focus-visible) .hr-paper {
+    outline-color: transparent;
+    box-shadow: none;
+  }
+  .hr-tile {
+    display: grid;
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .hr-tile b {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .hr-tile i {
+    font-size: 0.78rem;
+    font-style: normal;
+    color: var(--ink-3);
+  }
+  .hr[data-mode='flat'] .hr-cap,
+  .hr[data-mode='flat'] .hr-ctl {
+    display: none;
+  }
+
+  /* ---------- 大图 ---------- */
+  .hr-dlg {
+    max-width: min(1100px, 94vw);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: zoom-out;
+  }
+  .hr-dlg::backdrop {
+    background: rgb(5 8 12 / 0.84);
+    backdrop-filter: blur(4px);
+  }
+  .hr-dlg img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 84vh;
+    margin-inline: auto;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  .hr-dlg p {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--ink-2);
+  }
+</style>

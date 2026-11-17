@@ -1,6 +1,6 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, Environment, Lightformer, Line, useGLTF, useProgress } from '@react-three/drei'
+import { ContactShadows, Environment, Html, Lightformer, Line, Sparkles, useGLTF, useProgress } from '@react-three/drei'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { AVATAR } from '@/config/avatar'
@@ -333,18 +333,23 @@ function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigurePro
 }
 
 /* 识别框：hover 时出现，像视觉系统框住了一个人 */
-function DetectionBox({ box, visible }: { box: THREE.Box3 | null; visible: boolean }) {
+/* 舞台模式下常显：停在首屏机位时出现，滚动运镜后淡出，并带一个类别标签 */
+function DetectionBox({ box, visible, stage }: { box: THREE.Box3 | null; visible: boolean; stage?: React.RefObject<StageState> }) {
   const ref = useRef<THREE.Group>(null)
+  const tag = useRef<HTMLDivElement>(null)
   useFrame((_, dt) => {
     const g = ref.current
     if (!g) return
-    const n = damp(g.userData.o ?? 0, visible ? 1 : 0, 10, dt)
+    const st = stage?.current
+    const on = st ? visible && st.from === 'hero' && st.t < 0.3 : visible
+    const n = damp(g.userData.o ?? 0, on ? 1 : 0, st ? 5 : 10, dt)
     g.userData.o = n
     g.visible = n > 0.01
     g.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined
       if (m) m.opacity = n
     })
+    if (tag.current) tag.current.style.opacity = String(n)
   })
   if (!box) return null
   const pad = 0.04
@@ -358,8 +363,111 @@ function DetectionBox({ box, visible }: { box: THREE.Box3 | null; visible: boole
   return (
     <group ref={ref} visible={false}>
       {corners.map((pts, i) => (
-        <Line key={i} points={pts} color="#ffd9b3" lineWidth={1.4} transparent opacity={0} />
+        <Line key={i} points={pts} color="#ffd9b3" lineWidth={stage ? 2 : 1.4} transparent opacity={0} />
       ))}
+      {stage && (
+        <Html position={[x0, y1, z]} zIndexRange={[5, 0]}>
+          <div ref={tag} className="det-label" style={{ opacity: 0 }} aria-hidden="true">
+            person · 刘烨德
+          </div>
+        </Html>
+      )}
+    </group>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* 全息节点：几个发光的线框多面体绕着人物缓慢公转，脚下一圈光环，       */
+/* 空气里有一点浮尘。不用后期处理：每个节点后面垫一张加色的径向光斑，   */
+/* 看起来像泛光，画布仍然透明（巨型名字在画布后面）。                  */
+/* ------------------------------------------------------------------ */
+
+const HOLO = [
+  { kind: 'ico', r: 0.105, orbit: 0.62, y: 0.98, speed: 0.2, phase: 2.6, color: '#38bdf8' },
+  { kind: 'octa', r: 0.085, orbit: 0.48, y: 0.74, speed: -0.27, phase: 0.4, color: '#7dd3fc' },
+  { kind: 'box', r: 0.075, orbit: 0.72, y: 1.12, speed: 0.15, phase: 4.3, color: '#22d3ee' },
+  { kind: 'dodeca', r: 0.09, orbit: 0.8, y: 0.86, speed: -0.18, phase: 5.6, color: '#ffd9b3' },
+  { kind: 'knot', r: 0.05, orbit: 0.56, y: 0.5, speed: 0.24, phase: 1.5, color: '#ffd9b3' },
+] as const
+
+function holoGeometry(kind: (typeof HOLO)[number]['kind'], r: number) {
+  if (kind === 'ico') return new THREE.IcosahedronGeometry(r, 1)
+  if (kind === 'octa') return new THREE.OctahedronGeometry(r, 0)
+  if (kind === 'box') return new THREE.BoxGeometry(r * 1.4, r * 1.4, r * 1.4)
+  if (kind === 'dodeca') return new THREE.DodecahedronGeometry(r, 0)
+  return new THREE.TorusKnotGeometry(r, r * 0.3, 48, 6)
+}
+
+function HoloNodes({ reduced, lite }: { reduced: boolean; lite: boolean }) {
+  const refs = useRef<(THREE.Group | null)[]>([])
+  const glow = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const g = c.getContext('2d')!
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)')
+    grad.addColorStop(0.25, 'rgba(255,255,255,0.32)')
+    grad.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = grad
+    g.fillRect(0, 0, 128, 128)
+    return new THREE.CanvasTexture(c)
+  }, [])
+  const nodes = useMemo(
+    () =>
+      (lite ? HOLO.slice(0, 3) : HOLO).map((n) => {
+        const edges = new THREE.EdgesGeometry(holoGeometry(n.kind, n.r), 1)
+        const a = edges.getAttribute('position').array as Float32Array
+        const pts: [number, number, number][] = []
+        for (let i = 0; i < a.length; i += 3) pts.push([a[i], a[i + 1], a[i + 2]])
+        return { ...n, pts }
+      }),
+    [lite],
+  )
+  useFrame((state) => {
+    const t = reduced ? 0 : state.clock.elapsedTime
+    nodes.forEach((n, i) => {
+      const g = refs.current[i]
+      if (!g) return
+      const a = n.phase + t * n.speed
+      // 节点只在人物两侧和身后来回：转到正中时在身体后面被挡住，不会从脸前经过
+      g.position.set(Math.cos(a) * n.orbit, n.y + Math.sin(t * 0.9 + n.phase) * 0.03, -0.22 - Math.abs(Math.sin(a)) * n.orbit * 0.5)
+      g.rotation.set(t * 0.3 + n.phase, t * 0.42, 0)
+    })
+  })
+  return (
+    <group>
+      {nodes.map((n, i) => (
+        <group
+          key={n.kind}
+          ref={(el) => {
+            refs.current[i] = el
+          }}
+        >
+          <Line points={n.pts} segments color={n.color} lineWidth={1.5} transparent opacity={0.95} toneMapped={false} />
+          <mesh rotation={[Math.PI / 2.4, 0, 0]}>
+            <torusGeometry args={[n.r * 1.75, 0.0022, 6, 72]} />
+            <meshBasicMaterial color={n.color} transparent opacity={0.7} toneMapped={false} blending={THREE.AdditiveBlending} depthWrite={false} />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[n.r * 0.2, 12, 12]} />
+            <meshBasicMaterial color="#ffffff" toneMapped={false} />
+          </mesh>
+          <sprite scale={[n.r * 6.5, n.r * 6.5, 1]}>
+            <spriteMaterial map={glow} color={n.color} transparent opacity={0.55} toneMapped={false} blending={THREE.AdditiveBlending} depthWrite={false} />
+          </sprite>
+        </group>
+      ))}
+      {/* 脚下的光环 */}
+      {[0.34, 0.47].map((r, i) => (
+        <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
+          <ringGeometry args={[r, r + (i ? 0.004 : 0.01), 96]} />
+          <meshBasicMaterial color={i ? '#ffd9b3' : '#38bdf8'} transparent opacity={i ? 0.5 : 0.8} toneMapped={false} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      <sprite position={[0, 0.02, 0]} scale={[1.5, 0.5, 1]}>
+        <spriteMaterial map={glow} color="#38bdf8" transparent opacity={0.3} toneMapped={false} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </sprite>
+      {!reduced && <Sparkles count={lite ? 24 : 70} scale={[3.2, 2.2, 2.2]} position={[0, 0.8, -0.3]} size={1.6} speed={0.22} opacity={0.55} color="#9fdcff" />}
     </group>
   )
 }
@@ -373,12 +481,16 @@ type Shot = { pos: [number, number, number]; look: [number, number, number]; fov
 // 人物站在原点，身高约 1.17 m；look 偏离人物，使人物落在画面的一侧，给文字留位置
 const SHOTS: Record<string, Shot> = {
   // 首屏：人物居中，标题压在下方
-  hero: { pos: [0, 0.6, 3.1], look: [0, 0.4, 0], fov: 30 },
+  hero: { pos: [0, 0.7, 2.75], look: [0, 0.64, 0], fov: 30 },
+  // 竖屏：人物缩小并上移，把下半屏让给文字
+  'hero-tall': { pos: [0, 0.5, 4.5], look: [0, 0.22, 0], fov: 30 },
   // 履历：人物在画面左侧，文字在右；四个机位轮换
-  'tl-a': { pos: [0.5, 0.98, 1.35], look: [0.4, 0.88, 0], fov: 32 },
-  'tl-b': { pos: [1.5, 0.82, 2.3], look: [0.62, 0.64, 0], fov: 30 },
-  'tl-c': { pos: [-0.25, 0.3, 2.4], look: [0.5, 0.72, 0], fov: 34 },
-  'tl-d': { pos: [0.9, 1.45, 2.6], look: [0.58, 0.56, 0], fov: 30 },
+  'tl-a': { pos: [0.46, 0.98, 1.12], look: [0.36, 0.9, 0], fov: 32 },
+  'tl-b': { pos: [1.25, 0.84, 1.95], look: [0.56, 0.68, 0], fov: 30 },
+  'tl-c': { pos: [-0.1, 0.34, 1.95], look: [0.46, 0.76, 0], fov: 34 },
+  'tl-d': { pos: [0.85, 1.42, 2.15], look: [0.54, 0.6, 0], fov: 30 },
+  // 竖屏：成长轴的文字占满宽度，人物退到远处当背景
+  'tl-tall': { pos: [0, 0.7, 4.4], look: [0, 0.5, 0], fov: 30 },
   close: { pos: [-0.2, 0.98, 1.05], look: [-0.36, 0.9, 0], fov: 32 },
   low: { pos: [0.5, 0.28, 2.9], look: [0.62, 0.74, 0], fov: 34 },
   far: { pos: [0, 1.5, 4.6], look: [0, 0.55, 0], fov: 28 },
@@ -396,10 +508,12 @@ function StageRig({ stage, reduced }: { stage: React.RefObject<StageState>; redu
   useFrame((_, rawDt) => {
     const st = stage.current
     if (!st) return
-    const a = SHOTS[st.from] ?? SHOTS.hero
-    const b = SHOTS[st.to] ?? a
-    // 节点附近停留、节点之间快速过渡
-    const k = smooth(Math.min(1, Math.max(0, (st.t - 0.35) / 0.65)))
+    const tall = (camera as THREE.PerspectiveCamera).aspect < 0.8
+    const pick = (name: string) => SHOTS[tall && name === 'hero' ? 'hero-tall' : tall && name.startsWith('tl-') ? 'tl-tall' : name]
+    const a = pick(st.from) ?? SHOTS.hero
+    const b = pick(st.to) ?? a
+    // st.t 已经是"离下一个停靠点还有多远"换算出的 0 → 1（见 updateStage），这里只做缓动
+    const k = smooth(st.t)
     goalPos.current.set(...a.pos).lerp(new THREE.Vector3(...b.pos), k)
     goalLook.current.set(...a.look).lerp(new THREE.Vector3(...b.look), k)
     // 鼠标视差：绕注视点小幅偏移
@@ -450,14 +564,16 @@ function Lights({ hover }: { hover: boolean }) {
   })
   return (
     <>
-      <hemisphereLight args={['#ffffff', '#404040', 0.5]} />
-      <directionalLight position={[1.6, 2.2, 2.4]} intensity={1.7} color="#ffd9c6" />
-      <directionalLight ref={rim} position={[-2.2, 1.6, -1.8]} intensity={1.5} color="#c9e0b8" />
-      <directionalLight position={[2, 0.6, -2]} intensity={0.6} color="#9fc6ff" />
+      {/* 深色舞台：暖色主光 + 冷色轮廓光 + 一点天蓝补光 */}
+      <hemisphereLight args={['#ffffff', '#33405a', 1.0]} />
+      <directionalLight position={[1.6, 2.4, 2.6]} intensity={2.3} color="#ffe2cf" />
+      <directionalLight ref={rim} position={[-2.2, 1.6, -1.8]} intensity={1.5} color="#9fc6ff" />
+      <directionalLight position={[-2.0, 1.0, 1.6]} intensity={0.9} color="#9fc6ff" />
+      <directionalLight position={[2.2, 1.2, -2.2]} intensity={1.6} color="#38bdf8" />
       {/* 程序化环境光：不依赖外部 HDR，避免授权和网络问题 */}
       <Environment resolution={64} frames={1}>
         <Lightformer form="rect" intensity={1.6} position={[2, 2, 3]} scale={[3, 2, 1]} color="#ffffff" />
-        <Lightformer form="rect" intensity={0.8} position={[-3, 1, -2]} scale={[2, 3, 1]} color="#a9c79f" />
+        <Lightformer form="rect" intensity={0.8} position={[-3, 1, -2]} scale={[2, 3, 1]} color="#9fc6ff" />
         <Lightformer form="ring" intensity={0.5} position={[0, 4, 0]} scale={2} color="#ffe8d2" />
       </Environment>
     </>
@@ -490,9 +606,9 @@ class Boundary extends Component<{ onError: () => void; children: ReactNode }, {
 /* 对外组件                                                            */
 /* ================================================================== */
 
-type Props = { variant?: 'hero' | 'compact' | 'stage'; label?: string }
+type Props = { variant?: 'hero' | 'compact' | 'stage'; label?: string; loadingText?: string }
 
-export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3D 形象' }: Props) {
+export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3D 形象', loadingText = '载入模型' }: Props) {
   const [tier, setTier] = useState<Tier | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -535,9 +651,13 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
       const line = innerHeight * 0.3
       let i = 0
       for (let j = 0; j < marks.length; j++) if (marks[j].getBoundingClientRect().top <= line) i = j
-      const cur = marks[i].getBoundingClientRect()
       const next = marks[i + 1]
-      const t = next ? Math.min(1, Math.max(0, (line - cur.top) / Math.max(1, next.getBoundingClientRect().top - cur.top))) : 0
+      // 节点里内容很长，读的时候镜头不动；下一个停靠点离参考线不到 35vh 时才开始过渡。
+      // 节点本身比 35vh 还矮时，过渡区间取节点高度，保证越过参考线的那一刻 t 从 0 连续开始
+      const curTop = marks[i].getBoundingClientRect().top
+      const nextTop = next?.getBoundingClientRect().top ?? 0
+      const span = Math.max(1, Math.min(innerHeight * 0.35, nextTop - curTop))
+      const t = next ? Math.min(1, Math.max(0, 1 - (nextTop - line) / span)) : 0
       stage.current.from = marks[i].dataset.shot ?? 'hero'
       stage.current.to = next?.dataset.shot ?? stage.current.from
       stage.current.t = t
@@ -588,7 +708,8 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
           <Canvas
             className="avatar-canvas"
             dpr={tier === 'hi' ? [1, 1.75] : [1, 1.25]}
-            frameloop={reduced ? 'demand' : 'always'}
+            // 舞台模式的机位由滚动驱动，必须每帧渲染；减少动态时镜头直接到位、节点静止、不放浮尘
+            frameloop={reduced && !isStage ? 'demand' : 'always'}
             gl={{ antialias: tier === 'hi', alpha: true, powerPreference: 'high-performance' }}
             camera={{ fov: 30, near: 0.05, far: 30 }}
             onPointerDown={() => setPoke((n) => n + 1)}
@@ -600,7 +721,9 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
             <Suspense fallback={null}>
               <Figure url={tier === 'hi' ? AVATAR.hi : AVATAR.lo} reduced={reduced} hover={hover} pokeRequest={poke} input={input} onBounds={setBox} />
               {variant === 'hero' && <DetectionBox box={box} visible={hover && ready} />}
-              {tier === 'hi' && variant === 'hero' && (
+              {isStage && <DetectionBox box={box} visible={ready} stage={stage} />}
+              {isStage && <HoloNodes reduced={reduced} lite={tier !== 'hi'} />}
+              {tier === 'hi' && variant !== 'compact' && (
                 <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={2.4} blur={2.6} far={1.2} resolution={256} color="#000000" />
               )}
             </Suspense>
@@ -610,7 +733,7 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
       )}
       {live && !ready && !failed && (
         <div className="avatar-loading mono" role="status" aria-live="polite">
-          <span>载入模型</span>
+          <span>{loadingText}</span>
           <span className="avatar-bar">
             <i style={{ transform: `scaleX(${progress / 100})` }} />
           </span>

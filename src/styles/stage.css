@@ -1,13 +1,83 @@
 /*
  * 首页舞台。结构借鉴 sen-3d-resume（MIT，见 THIRD_PARTY_NOTICES.md）：
  * 固定 3D 画布在最底层，HTML 内容在上面滚动；首屏画框 + 四角标；履历靠右，配磨砂右轨；
- * 每条履历是一个镜头停靠点。配色（暖纸白、桃色强调、鼠尾草绿到米色的舞台渐变）也取自该项目；文案、弧波画廊和其余组件是本站自己的。
+ * 每条履历是一个镜头停靠点。
+ * 层次（由下到上）：stage-bg（深色底 + 暖光 + 透视地面）→ hero-giant（巨型名字）→ 透明画布里的人物
+ *   → scrim / gradient / glass-rail → stage-content → hero-chrome。
  * 滚动相关的变量 --stage-scroll（0 → 1，按一屏高度）由 Avatar 舞台模式写入 <html>。
  */
 
 .stage-content {
   position: relative;
   z-index: 10;
+}
+/* 首页最后一段是不透明底，页脚紧贴上去，不露出后面的舞台 */
+body:has(.stage-content) .ftr {
+  margin-top: 0;
+}
+
+/* ---------- 背景：深蓝黑 + 人物身后的暖光 + 透视地面网格 ---------- */
+.stage-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 62% at 0% 52%, rgb(214 122 52 / 0.34), transparent 72%),
+    radial-gradient(34% 40% at 50% 44%, rgb(255 176 116 / 0.16), transparent 72%),
+    radial-gradient(60% 55% at 50% 30%, rgb(56 189 248 / 0.2), transparent 75%),
+    radial-gradient(46% 40% at 88% 0%, rgb(125 211 252 / 0.22), transparent 70%),
+    linear-gradient(#123049, #0a1828 46%, #060b14 82%);
+}
+.stage-floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: -6vh;
+  height: 62vh;
+  background-image:
+    linear-gradient(rgb(125 211 252 / 0.26) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(125 211 252 / 0.26) 1px, transparent 1px);
+  background-size: 72px 72px;
+  transform: perspective(520px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  -webkit-mask: linear-gradient(to top, #000 10%, transparent 92%);
+  mask: linear-gradient(to top, #000 10%, transparent 92%);
+  /* 地面只属于首屏机位，运镜开始后淡出 */
+  opacity: clamp(0, calc(0.55 - var(--stage-scroll, 0) * 1.4), 0.55);
+}
+
+/* 巨型名字：在人物身后，被人物挡住一部分；滚动后淡出、字距拉开 */
+.hero-giant {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 15vh;
+  z-index: 0;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: min(19.5vw, 46vh);
+  line-height: 0.9;
+  letter-spacing: calc(-0.045em + var(--stage-scroll, 0) * 0.12em);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(244 241 234 / 0.95) 10%, rgb(255 217 179 / 0.5) 62%, rgb(255 217 179 / 0.06) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: clamp(0, calc(1 - var(--stage-scroll, 0) * 1.9), 1);
+  transform: translateY(calc(var(--stage-scroll, 0) * -9vh));
+  animation: giantIn 1.4s var(--ease) both;
+}
+@keyframes giantIn {
+  from {
+    opacity: 0;
+    transform: translateY(5vh) scale(1.04);
+    filter: blur(14px);
+  }
 }
 
 /* 右侧压暗：履历和文字在右，人物在左；离开首屏后才出现 */
@@ -16,13 +86,8 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--bg) 0%, transparent) 18%,
-    color-mix(in srgb, var(--bg) 72%, transparent) 56%,
-    var(--bg) 94%
-  );
-  opacity: calc(var(--stage-scroll, 0) * 0.62);
+  background: linear-gradient(to right, transparent 18%, color-mix(in srgb, var(--bg) 78%, transparent) 56%, var(--bg) 94%);
+  opacity: calc(var(--stage-scroll, 0) * 0.8);
 }
 
 /* 磨砂右轨：只有左缘渐隐，上/右/下溢出屏幕外 */
@@ -31,12 +96,12 @@
   top: -2px;
   right: -2px;
   bottom: -2px;
-  width: min(700px, 54vw);
+  width: min(760px, 56vw);
   z-index: 3;
   pointer-events: none;
-  background: color-mix(in srgb, var(--bg) 16%, transparent);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
+  background: color-mix(in srgb, var(--bg) 30%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   -webkit-mask: linear-gradient(to right, transparent 0%, #000 46%);
   mask: linear-gradient(to right, transparent 0%, #000 46%);
   opacity: clamp(0, calc((var(--stage-scroll, 0) - 0.5) * 1.7), 1);
@@ -44,7 +109,7 @@
 
 /* 首屏画框：发丝内框 + 四角 "+" + 角落小字，滚动后淡出 */
 .hero-chrome {
-  --m: clamp(16px, 2.4vh, 30px);
+  --m: clamp(14px, 2.2vh, 26px);
   position: fixed;
   inset: 0;
   z-index: 12;
@@ -54,7 +119,8 @@
 .hero-frame {
   position: absolute;
   inset: var(--m);
-  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border: 1px solid rgb(244 241 234 / 0.09);
+  border-radius: 22px;
 }
 .hero-mark {
   position: absolute;
@@ -62,48 +128,58 @@
   font-size: 13px;
   line-height: 1;
   color: var(--accent);
-  opacity: 0.6;
+  opacity: 0;
 }
-.hero-mark.tl { top: var(--m); left: var(--m); transform: translate(-50%, -50%); }
-.hero-mark.tr { top: var(--m); right: var(--m); transform: translate(50%, -50%); }
-.hero-mark.bl { bottom: var(--m); left: var(--m); transform: translate(-50%, 50%); }
-.hero-mark.br { bottom: var(--m); right: var(--m); transform: translate(50%, 50%); }
 .hero-meta {
   position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-mono);
-  font-size: clamp(9px, 0.82vw, 11px);
+  font-size: clamp(9px, 0.8vw, 11px);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  line-height: 1.7;
-  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  color: rgb(244 241 234 / 0.6);
 }
-.hero-meta .hm-name {
-  display: block;
-  text-transform: none;
-  letter-spacing: 0.1em;
-  color: color-mix(in srgb, var(--ink) 80%, transparent);
+.hm-rec {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff6a55;
+  box-shadow: 0 0 10px #ff6a55;
+  animation: rec 1.6s steps(2, jump-none) infinite;
 }
-.hm-tl { top: calc(var(--m) + 64px); left: calc(var(--m) + 20px); }
-.hm-tr { top: calc(var(--m) + 64px); right: calc(var(--m) + 20px); text-align: right; }
-.hm-bl { bottom: calc(var(--m) + 16px); left: calc(var(--m) + 20px); }
+@keyframes rec {
+  50% {
+    opacity: 0.25;
+  }
+}
+.hm-tl {
+  top: calc(var(--m) + 92px);
+  left: calc(var(--m) + 26px);
+}
+.hm-tr {
+  top: calc(var(--m) + 92px);
+  right: calc(var(--m) + 26px);
+}
 .hm-right {
   top: 50%;
-  right: calc(var(--m) + 7px);
+  right: calc(var(--m) + 9px);
   writing-mode: vertical-rl;
   transform: translateY(-50%);
   letter-spacing: 0.3em;
 }
 
-/* 首屏底部的深墨绿渐变，托住白色标题；滚动后淡出 */
+/* 首屏底部压暗，托住文字；滚动后淡出 */
 .hero-gradient {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 42vh;
+  height: 52vh;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(to top, rgb(9 33 22 / 0.62) 0%, rgb(9 33 22 / 0) 100%);
+  background: linear-gradient(to top, rgb(6 11 20 / 0.92) 0%, rgb(6 11 20 / 0.55) 42%, transparent 100%);
   opacity: clamp(0, calc(1 - var(--stage-scroll, 0) * 2), 1);
 }
 
@@ -113,139 +189,276 @@
   inset: 0;
   z-index: 11;
   pointer-events: none;
-  opacity: 0.07;
+  opacity: 0.06;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
 }
 
-/* ---------- 首屏：人物居中，标题压在下方 ---------- */
+/* 人物身上的检测框标签（drei <Html>，位置由 3D 场景给） */
+.det-label {
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #1a0f06;
+  background: var(--accent);
+  border-radius: 0 0 6px 0;
+  /* 贴在检测框左上角内侧，不会被导航挡住 */
+  transform: translate(1px, 1px);
+  pointer-events: none;
+}
+
+/* ---------- 首屏：人物居中，文字压在左下，方向列表在右下 ---------- */
 .hero {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  padding: 0 24px 5vh;
-  text-align: center;
+  position: relative;
+  /* 导航占 70px，首屏刚好一屏 */
+  min-height: calc(100vh - 70px);
+  min-height: calc(100svh - 70px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 0 clamp(28px, 5vw, 72px) clamp(40px, 7vh, 72px);
 }
 .hero-intro {
   display: grid;
-  justify-items: center;
-  gap: 14px;
-  max-width: 760px;
-  /* 滚动时模糊、淡出（和参考项目同样的手法，用 CSS 变量驱动） */
-  filter: blur(calc(var(--stage-scroll, 0) * 18px));
+  justify-items: start;
+  gap: 16px;
+  max-width: 540px;
+  /* 滚动时模糊、淡出，用 CSS 变量驱动 */
+  filter: blur(calc(var(--stage-scroll, 0) * 16px));
   opacity: clamp(0, calc(1 - var(--stage-scroll, 0) * 2.2), 1);
-  transform: translateY(calc(var(--stage-scroll, 0) * -80px));
-  animation: heroIn 1.6s var(--ease) both;
+  transform: translateY(calc(var(--stage-scroll, 0) * -70px));
 }
+.hero-intro > *,
+.hero-facts li {
+  animation: heroIn 1s var(--ease) both;
+  animation-delay: calc(0.35s + var(--d, 0) * 90ms);
+}
+.hero-intro > :nth-child(2) { --d: 1; }
+.hero-intro > :nth-child(3) { --d: 2; }
+.hero-intro > :nth-child(4) { --d: 3; }
+.hero-intro > :nth-child(5) { --d: 4; }
+.hero-facts li:nth-child(1) { --d: 2; }
+.hero-facts li:nth-child(2) { --d: 3; }
+.hero-facts li:nth-child(3) { --d: 4; }
+.hero-facts li:nth-child(4) { --d: 5; }
+.hero-facts li:nth-child(5) { --d: 6; }
+.hero-facts li:nth-child(6) { --d: 7; }
 @keyframes heroIn {
-  from { opacity: 0; transform: translateY(-16px); filter: blur(8px); }
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
 }
 .hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
   font-size: 0.7rem;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.14em;
   color: var(--accent);
+  background: rgb(255 217 179 / 0.08);
+  border: 1px solid rgb(255 217 179 / 0.3);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.hero-kicker i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
 }
 .hero h1 {
   display: grid;
-  justify-items: center;
-  gap: 2px;
+  gap: 10px;
   margin: 0;
-  line-height: 1;
-}
-.hero-latin {
-  font-family: 'Mansalva', cursive;
-  font-weight: 400;
-  font-size: clamp(44px, 8vw, 104px);
-  letter-spacing: calc(0.01em + var(--stage-scroll, 0) * 0.4em);
-  color: var(--ink);
-  text-shadow: 0 6px 40px rgb(0 0 0 / 0.55);
 }
 .hero-name {
-  font-size: clamp(18px, 2vw, 26px);
-  font-weight: 600;
-  letter-spacing: 0.5em;
-  margin-right: -0.5em;
+  font-family: var(--font-body);
+  font-size: clamp(52px, 6.4vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
   color: var(--ink);
+  text-shadow: 0 8px 40px rgb(0 0 0 / 0.6);
 }
-.hero-sub {
-  font-size: 0.86rem;
-  letter-spacing: 0.08em;
-  color: var(--ink-2);
+.hero-role {
+  font-family: var(--font-body);
+  font-size: clamp(17px, 1.5vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--accent);
 }
 .hero-lead {
-  max-width: 640px;
-  font-size: 0.9rem;
-  line-height: 1.8;
-  color: color-mix(in srgb, var(--ink) 86%, transparent);
-  text-shadow: 0 2px 18px rgb(0 0 0 / 0.7);
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
+  color: rgb(244 241 234 / 0.82);
+}
+.hero-chips,
+.tl-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hero-chips li,
+.tl-chips li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  color: rgb(244 241 234 / 0.72);
+  background: rgb(56 189 248 / 0.08);
+  border: 1px solid rgb(125 211 252 / 0.26);
+  border-radius: 999px;
+}
+.hero-chips b,
+.tl-chips b {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sky);
+  white-space: nowrap;
 }
 .hero-cta {
   display: flex;
-  gap: 10px;
-  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.hero-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  opacity: clamp(0, calc(1 - var(--stage-scroll, 0) * 2.6), 1);
+}
+/* 淡出之后不再接收点击和键盘焦点（首页脚本在滚过首屏时给 html 加这个标记） */
+html[data-past-hero] .hero-facts {
+  visibility: hidden;
+}
+.hero-facts a {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 9px 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: rgb(244 241 234 / 0.86);
+  text-decoration: none;
+  border-bottom: 1px solid rgb(244 241 234 / 0.12);
+  transition: color 0.2s, border-color 0.2s, padding 0.3s var(--ease);
+}
+.hero-facts a:hover {
+  color: var(--ink);
+  padding-left: 6px;
+  border-color: var(--sky);
+}
+.hero-facts a i {
+  font-style: normal;
+  color: var(--sky);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s, transform 0.3s var(--ease);
+}
+.hero-facts a:hover i {
+  opacity: 1;
+  transform: none;
+}
+.hero-facts a:hover em {
+  color: var(--sky);
+}
+.hero-facts .mono {
+  font-size: 0.68rem;
+  color: var(--accent);
+}
+.hero-facts em {
+  margin-left: auto;
+  padding-left: 20px;
+  transition: color 0.2s;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(244 241 234 / 0.45);
 }
 .scroll-cue {
-  margin-top: 3vh;
+  position: absolute;
+  left: 50%;
+  bottom: clamp(16px, 3vh, 30px);
+  transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  gap: 10px;
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  color: var(--ink-3);
+  gap: 8px;
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  color: var(--ink-2);
   opacity: clamp(0, calc(1 - var(--stage-scroll, 0) * 6), 1);
 }
 .scroll-track {
   position: relative;
-  width: 1px;
-  height: 44px;
-  overflow: hidden;
-  background: linear-gradient(color-mix(in srgb, var(--ink) 28%, transparent), transparent);
+  width: 22px;
+  height: 36px;
+  border: 1px solid rgb(244 241 234 / 0.4);
+  border-radius: 12px;
 }
 .scroll-track i {
   position: absolute;
-  left: -1px;
-  top: 0;
+  left: 50%;
+  top: 7px;
   width: 3px;
-  height: 9px;
+  height: 7px;
+  margin-left: -1.5px;
   border-radius: 2px;
   background: var(--accent);
   box-shadow: 0 0 6px var(--accent);
   animation: cueDot 1.9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 @keyframes cueDot {
-  0% { transform: translateY(-10px); opacity: 0; }
-  25%, 75% { opacity: 1; }
-  100% { transform: translateY(44px); opacity: 0; }
+  0% { transform: translateY(0); opacity: 0; }
+  25%, 60% { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
 }
 
-/* ---------- 履历：靠右的时间轴，每条约一屏 ---------- */
+/* ---------- 成长轴：靠右的一列，节点里嵌数据徽章和项目小卡 ---------- */
 .resume {
-  padding: 20vh 24px 12vh;
+  padding: 16vh 24px 12vh;
 }
-.resume-title,
+.resume-head,
 .timeline {
-  width: min(500px, 90vw);
+  width: min(600px, 92vw);
   margin-left: auto;
-  margin-right: 6vw;
+  margin-right: 5vw;
 }
 .resume-title {
-  font-size: clamp(28px, 4.4vw, 52px);
-  font-weight: 600;
+  font-size: clamp(40px, 5vw, 68px);
   color: var(--ink);
 }
-.resume-title span {
-  font-family: 'Cormorant Upright', serif;
-  font-weight: 600;
-  font-size: 1.15em;
-  margin-right: 0.25em;
+.resume-intro {
+  margin-top: 16px;
+  color: rgb(244 241 234 / 0.72);
 }
 .timeline {
   position: relative;
   list-style: none;
   padding: 0;
-  margin-top: 8vh;
+  margin-top: 48px;
+  display: grid;
+  gap: 56px;
 }
 .timeline::before {
   content: '';
@@ -254,99 +467,207 @@
   top: 8px;
   bottom: 8px;
   width: 1px;
-  background: linear-gradient(color-mix(in srgb, var(--ink) 30%, transparent), color-mix(in srgb, var(--ink) 4%, transparent));
+  background: linear-gradient(rgb(125 211 252 / 0.6), rgb(255 217 179 / 0.4) 50%, rgb(244 241 234 / 0.05));
 }
 .tl-entry {
   position: relative;
-  padding-left: 34px;
-  padding-bottom: 34vh;
+  padding-left: 36px;
+  display: grid;
+  gap: 12px;
   transition: opacity 0.5s var(--ease);
 }
-/* 没有脚本时全部保持清楚 */
+/* 没有脚本时全部保持清楚；有脚本时当前节点最亮，其余略暗但仍然可读 */
 .timeline.is-live .tl-entry {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 .timeline.is-live .tl-entry.is-active {
   opacity: 1;
 }
 .tl-entry.is-active .tl-dot {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent);
-}
-.tl-entry:last-child {
-  padding-bottom: 20vh;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px rgb(255 217 179 / 0.2), 0 0 22px rgb(255 217 179 / 0.8);
 }
 .tl-dot {
   position: absolute;
   left: 0;
-  top: 6px;
+  top: 7px;
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+  background: var(--bg);
+  border: 2px solid var(--accent);
+  transition: background 0.3s, box-shadow 0.3s;
 }
 .tl-period {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: 0.78rem;
-  letter-spacing: 0.16em;
-  color: color-mix(in srgb, var(--ink) 70%, transparent);
-  margin-bottom: 0.6em;
+  letter-spacing: 0.14em;
+  color: rgb(244 241 234 / 0.72);
+}
+.tl-period b {
+  padding: 2px 9px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #1a0f06;
+  background: var(--accent);
+  border-radius: 999px;
 }
 .tl-place {
-  font-size: clamp(19px, 2.2vw, 26px);
-  font-weight: 600;
+  font-size: clamp(21px, 2.2vw, 29px);
   line-height: 1.3;
 }
 .tl-place a {
   color: var(--ink);
   text-decoration: none;
-  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat;
   transition: background-size 0.35s var(--ease), color 0.2s;
 }
 .tl-place a:hover {
   color: var(--accent);
-  background-size: 100% 1px;
+  background-size: 100% 2px;
 }
 .tl-role {
-  margin-top: 0.4em;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+.tl-note {
   font-size: 0.92rem;
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: rgb(244 241 234 / 0.78);
 }
-.tl-points {
-  margin: 1.1em 0 0;
-  padding: 0;
+.tl-cards {
   list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
   display: grid;
-  gap: 0.6em;
+  gap: 10px;
 }
-.tl-points li {
-  position: relative;
-  padding-left: 1.2em;
-  font-size: 0.9rem;
+/* 项目小卡：不加毛玻璃（右轨已经在模糊画布），用接近不透明的底色 */
+.tl-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  text-decoration: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015)), rgb(9 17 29 / 0.86);
+  border: 1px solid rgb(125 211 252 / 0.16);
+  border-radius: 14px;
+  transition: border-color 0.3s, transform 0.3s var(--ease), background 0.3s;
+}
+.tl-card:hover {
+  color: inherit;
+  border-color: rgb(125 211 252 / 0.6);
+  transform: translateX(6px);
+}
+.tl-card-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.tl-card-h b {
+  font-family: var(--font-sans);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tl-card:hover .tl-card-h b {
+  color: var(--sky);
+}
+.tl-card-h em {
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-style: normal;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgb(255 217 179 / 0.3);
+  border-radius: 999px;
+}
+.tl-card-p {
+  font-size: 0.88rem;
   line-height: 1.7;
-  color: color-mix(in srgb, var(--ink) 94%, transparent);
+  color: rgb(244 241 234 / 0.8);
 }
-.tl-points li::before {
-  content: '—';
-  position: absolute;
-  left: 0;
-  color: var(--ink-3);
+.tl-card-t {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tl-card-t i {
+  padding: 2px 9px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-style: normal;
+  color: rgb(125 211 252 / 0.9);
+  border: 1px solid rgb(125 211 252 / 0.24);
+  border-radius: 6px;
 }
 
-/* 能力地图卡片：半透明磨砂，人物从后面透出来 */
-.stage-content .cm {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+/* 左上角 HUD：成长轴滚动时显示当前节点 */
+.hud {
+  position: fixed;
+  top: 96px;
+  left: clamp(20px, 2.6vw, 40px);
+  z-index: 12;
+  display: grid;
+  gap: 4px;
+  max-width: 34vw;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.4s, transform 0.4s var(--ease);
 }
-.stage-content .cmap {
-  background: color-mix(in srgb, var(--line) 70%, transparent);
+.hud.on {
+  opacity: 1;
+  transform: none;
+}
+.hud-sys {
+  color: var(--sky);
+}
+.hud-node {
+  color: rgb(244 241 234 / 0.72);
+}
+
+/* 能力地图卡片：磨砂，人物从后面透出来 */
+.stage-content .cm {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 @media (max-width: 860px) {
   .hm-right,
   .hm-tr,
-  .hm-bl {
+  .hm-tl {
     display: none;
+  }
+  .hero-giant {
+    top: 13vh;
+    font-size: 21vw;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    padding-bottom: 36px;
+  }
+  .scroll-cue {
+    display: none;
+  }
+  .hero-gradient {
+    height: 62vh;
+  }
+  .hero-facts {
+    display: none;
+  }
+  .hero-name {
+    font-size: clamp(44px, 13vw, 64px);
+  }
+  .hero-lead {
+    font-size: 0.92rem;
   }
   .glass-rail {
     width: 100vw;
@@ -355,39 +676,13 @@
   }
   .stage-scrim {
     background: var(--bg);
-    opacity: calc(var(--stage-scroll, 0) * 0.55);
+    opacity: calc(var(--stage-scroll, 0) * 0.6);
   }
-  .resume-title,
+  .resume-head,
   .timeline {
     margin-right: auto;
   }
-}
-
-/* ---------- 浅色舞台上的可读性 ----------
- * 背景换成鼠尾草绿 → 米色后，直接压在场景上的灰字（ink-3）不够清楚：
- * 提亮成接近纸白，加一层柔和的暗色投影；卡片改成接近不透明的深底，人物不再从字后面透出来。 */
-.stage-content .hero-sub,
-.stage-content .scroll-cue,
-.stage-content .section-head .h-en,
-.stage-content .section-head .more,
-.stage-content .label,
-.arc-count,
-.arc-hint {
-  color: color-mix(in srgb, var(--ink) 88%, transparent);
-  text-shadow: 0 1px 12px rgb(10 14 22 / 0.7);
-}
-.stage-content .hero-kicker {
-  text-shadow: 0 1px 12px rgb(10 14 22 / 0.8);
-}
-.hero-meta {
-  color: color-mix(in srgb, var(--ink) 82%, transparent);
-  text-shadow: 0 1px 10px rgb(10 14 22 / 0.5);
-}
-.stage-content .section-head {
-  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
-}
-/* 弧波区：像参考项目的作品屏一样，给场景压一层深色，卡片和读数在上面更清楚 */
-.arc[data-mode='arc'] .arc-sticky {
-  background:
-    linear-gradient(to bottom, rgb(10 14 22 / 0.35), rgb(10 14 22 / 0) 30%, rgb(10 14 22 / 0) 62%, rgb(10 14 22 / 0.72));
+  .hud {
+    display: none;
+  }
 }

@@ -1,7 +1,10 @@
 ---
 import { NAV, SITE } from '@/config/site'
+import { useI18n } from '@/i18n'
 import Mark from './Mark.astro'
+const { lang, t, href, pick } = useI18n(Astro)
 const year = new Date().getFullYear()
+const owner = lang === 'en' ? SITE.ownerEn : SITE.owner
 ---
 
 <footer class="ftr">
@@ -9,30 +12,33 @@ const year = new Date().getFullYear()
     <div class="ftr-id">
       <Mark size={28} />
       <div>
-        <p class="ftr-name">{SITE.owner} <span class="mono">{SITE.ownerEn}</span></p>
-        <p class="ftr-line">SICNU · 通信工程 · 计算机视觉 / 边缘 AI / 机器人</p>
+        <p class="ftr-name">{owner}</p>
+        <p class="ftr-line">{t.site.footerLine}</p>
       </div>
     </div>
-    <nav aria-label="页脚导航">
+    <nav aria-label={t.nav.footer}>
       <ul>
-        {NAV.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        {NAV.map((n) => <li><a href={href(n.href)}>{t.nav[n.key]}</a></li>)}
         {
           SITE.links.map((l) => (
             <li>
               <a href={l.href} rel="me noopener" target={l.href.startsWith('https:') ? '_blank' : undefined}>
-                {l.label} ↗
+                {pick(l.label)} ↗
               </a>
             </li>
           ))
         }
       </ul>
     </nav>
-    <p class="mono ftr-meta">© {year} {SITE.owner} · VISCORE.TOP · 静态构建，无追踪脚本</p>
+    <p class="mono ftr-meta">© {year} {owner} · VISCORE.TOP · {t.site.footerMeta}</p>
   </div>
 </footer>
 
 <style>
   .ftr {
+    position: relative;
+    z-index: 10;
+    background: var(--bg);
     border-top: 1px solid var(--line);
     margin-top: 64px;
     padding-block: 40px 48px;

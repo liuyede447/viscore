@@ -1,27 +1,57 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
+import type { Lang } from '@/i18n'
+import { missingEnglish } from './missing-english'
 
 export type Work = CollectionEntry<'works'>
-export type Note = CollectionEntry<'notes'>
+export type WorkEn = CollectionEntry<'works-en'>
 
-/** 只返回已核实的作品，按 order 排序 */
+let cache: Promise<{ works: Work[]; en: Map<string, WorkEn> }> | undefined
+async function load() {
+  const all = (await getCollection('works', (w) => w.data.verified)).sort((a, b) => a.data.order - b.data.order)
+  const en = await getCollection('works-en')
+  const { missing, orphan } = missingEnglish(all.map((w) => w.id), en)
+  if (missing.length || orphan.length) {
+    throw new Error(
+      [
+        missing.length && `缺英文正文（src/content/works-en/<slug>.md）：${missing.join(', ')}`,
+        orphan.length && `英文正文没有对应的中文条目：${orphan.join(', ')}`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+  }
+  return { works: all, en: new Map(en.map((e) => [e.id, e])) }
+}
+
+/** 只返回已核实的作品，按 order 排序。任何一条缺英文正文都会让构建失败 */
 export async function getWorks() {
-  const all = await getCollection('works', (w) => w.data.verified)
-  return all.sort((a, b) => a.data.order - b.data.order)
+  return (await (cache ??= load())).works
+}
+export async function getWorkEn(id: string) {
+  return (await (cache ??= load())).en.get(id)!
 }
 
-/** 只返回非草稿笔记，按更新时间倒序 */
-export async function getNotes() {
-  const all = await getCollection('notes', (n) => !n.data.draft)
-  return all.sort((a, b) => b.data.updated.valueOf() - a.data.updated.valueOf())
+/** 按语言取出卡片和详情页要显示的字段，页面里不再出现 xxxEn */
+export function view(w: Work, lang: Lang) {
+  const d = w.data
+  const en = lang === 'en'
+  return {
+    id: w.id,
+    title: en ? d.titleEn : d.title,
+    summary: en ? d.summaryEn : d.summary,
+    challenge: en ? d.challengeEn : d.challenge,
+    contributions: en ? d.contributionsEn : d.contributions,
+    outcome: en ? d.outcomeEn : d.outcome,
+    period: en ? d.periodEn : d.period,
+    role: en ? d.roleEn : d.role,
+    team: en ? d.teamEn : d.team,
+    award: en ? d.awardEn : d.award,
+    stack: en ? (d.stackEn ?? d.stack) : d.stack,
+    metrics: d.metrics.map((m) => ({ value: en ? (m.valueEn ?? m.value) : m.value, label: en ? m.labelEn : m.label, context: en ? m.contextEn : m.context })),
+    links: d.links.map((l) => ({ label: en ? l.labelEn : l.label, href: l.href })),
+    status: d.status,
+    category: d.category,
+    tier: d.tier,
+  }
 }
-
-export function formatDate(d: Date) {
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
-}
-
-/** 粗略阅读时长：中文按 400 字/分钟 */
-export function readingMinutes(body: string | undefined) {
-  if (!body) return 1
-  const text = body.replace(/```[\s\S]*?```/g, '').replace(/[#>*`|-]/g, '')
-  return Math.max(1, Math.round(text.length / 400))
-}
+export type WorkView = ReturnType<typeof view>

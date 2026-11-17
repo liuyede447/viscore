@@ -97,8 +97,7 @@
   aspect-ratio: auto;
   z-index: 0;
   pointer-events: none;
-  /* 鼠尾草绿 → 米色的上下渐变，配色来自 sen-3d-resume（MIT） */
-  background: linear-gradient(to bottom, #6f906f 0%, #8fa487 38%, #c3bd9f 72%, #dbd3b5 100%);
+  /* 背景透明：深色底和巨型名字在画布后面（见 stage.css） */
 }
 .avatar--stage .avatar-canvas {
   cursor: default;

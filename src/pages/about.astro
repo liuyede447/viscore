@@ -1,62 +1,58 @@
 ---
+import HonorsRing from '@/components/HonorsRing.astro'
 import Base from '@/layouts/Base.astro'
-import { visibleTimeline } from '@/data/timeline'
+import { LEVEL, visibleTimeline } from '@/data/timeline'
 import { SITE } from '@/config/site'
 import { COURSES as courses } from '@/data/courses'
+import { useI18n } from '@/i18n'
 
+const { lang, t, href, pick } = useI18n(Astro)
 const timeline = visibleTimeline()
-const KIND: Record<string, string> = { education: '教育', award: '荣誉', role: '任职', certificate: '证书', milestone: '节点' }
-const kinds = [...new Set(timeline.map((t) => t.kind))]
+const kinds = [...new Set(timeline.map((x) => x.kind))]
 ---
 
-<Base title="关于" description="刘烨德，四川师范大学通信工程本科（2024–2028），AI 机器人创新协会副会长。教育、经历、荣誉与技术能力。">
+<Base title={t.about.title} description={t.about.description}>
   <section class="wrap about-head">
     <div class="ah-copy">
-      <p class="label"><b>ABOUT</b> · 刘烨德 Liu Yede</p>
-      <h1>关于 <span class="h-en" lang="en">About</span></h1>
+      <p class="label">{t.about.label}</p>
+      <h1>{t.about.title}</h1>
       <div class="prose lead">
-        <p>
-          四川师范大学物理与电子工程学院，通信工程本科，2024 级。AI 机器人创新协会副会长，在协会里组织 YOLO 训练、K230 视觉教学和寻迹小车活动。
-        </p>
-        <p>
-          我喜欢解决模块接起来之后才出现的问题：Jetson 推理快，整条视频链路到底慢在哪？ROS 底盘掉线后，旧里程计会不会继续被导航用？写作模型给出的内容，有没有兑现章节计划？这些问题把我从模型训练带到了端侧部署、系统联调和 Agent 评测。
-        </p>
-        <p>
-          习惯先量再改：一帧时间花在哪、哪种场景没有增益、哪个数字是什么口径，都写清楚。
-        </p>
+        {t.about.paras.map((p) => <p>{p}</p>)}
       </div>
       <ul class="links">
-        <li><a class="btn btn-sm btn-primary" href={SITE.resume} download>下载公开简历 PDF ↓</a></li>
-        {SITE.links.map((l) => <li><a href={l.href} target={l.href.startsWith('https:') ? '_blank' : undefined} rel="me noopener">{l.label} ↗</a></li>)}
+        <li><a class="btn btn-sm btn-primary" href={href(SITE.resume)}>{t.home.resumeBtn} →</a></li>
+        {SITE.links.map((l) => <li><a href={l.href} target={l.href.startsWith('https:') ? '_blank' : undefined} rel="me noopener">{pick(l.label)} ↗</a></li>)}
       </ul>
     </div>
     <figure class="ah-figure">
-      <img src={SITE.portrait} alt="刘烨德证件照" width="360" height="480" decoding="async" />
-      <figcaption class="label">LIU YEDE · 刘烨德</figcaption>
+      <img src={SITE.portrait} alt={t.about.portraitAlt} width="360" height="480" decoding="async" />
+      <figcaption class="label">{t.about.caption}</figcaption>
     </figure>
   </section>
 
+  <HonorsRing />
+
   <section class="wrap section-tight">
     <div class="section-head">
-      <h2>经历与荣誉 <span class="h-en" lang="en">Honors</span></h2>
-      <div class="filters" role="group" aria-label="按类型筛选">
-        <button type="button" data-k="all" aria-pressed="true">全部</button>
-        {kinds.map((k) => <button type="button" data-k={k} aria-pressed="false">{KIND[k]}</button>)}
+      <h2>{t.about.timelineTitle}</h2>
+      <div class="filters" role="group" aria-label={t.about.kindAria}>
+        <button type="button" data-k="all" aria-pressed="true">{t.about.all}</button>
+        {kinds.map((k) => <button type="button" data-k={k} aria-pressed="false">{t.about.kind[k]}</button>)}
       </div>
     </div>
     <ol class="tl" id="tl">
       {
-        timeline.map((t) => (
-          <li data-kind={t.kind}>
-            <span class="tl-date mono">{t.date}</span>
+        timeline.map((x) => (
+          <li data-kind={x.kind}>
+            <span class="tl-date mono">{pick(x.date)}</span>
             <span class="tl-dot" aria-hidden="true" />
             <div class="tl-body">
               <span class="label">
-                {KIND[t.kind]}
-                {t.level && ` · ${t.level}`}
+                {t.about.kind[x.kind]}
+                {x.level && ` · ${pick(LEVEL[x.level])}`}
               </span>
-              <p class="tl-title">{t.href ? <a href={t.href}>{t.title}</a> : t.title}</p>
-              {t.detail && <p class="tl-detail">{t.detail}</p>}
+              <p class="tl-title">{x.href ? <a href={href(x.href)}>{pick(x.title)}</a> : pick(x.title)}</p>
+              {x.detail && <p class="tl-detail">{pick(x.detail)}</p>}
             </div>
           </li>
         ))
@@ -66,17 +62,17 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
 
   <section class="wrap section-tight">
     <div class="section-head">
-      <h2>部分专业课程 <span class="h-en" lang="en">Selected Coursework</span></h2>
-      <span class="label">百分制 · 节选与方向相关的课程</span>
+      <h2>{t.about.coursesTitle}</h2>
+      <span class="label">{t.about.coursesNote}</span>
     </div>
     <div class="course-groups">
       {courses.map((g) => (
         <section class="cg">
-          <h3 class="label">{g.group}</h3>
+          <h3 class="label">{pick(g.group)}</h3>
           <dl class="courses">
             {g.items.map((c) => (
               <div>
-                <dt>{c.title}<small lang="en">{c.en} · {c.credit} 学分 · {c.term}</small></dt>
+                <dt>{lang === 'en' ? c.en : c.title}<small>{t.about.credit(c.credit)} · {pick(c.term)}</small></dt>
                 <dd class="mono">{c.score}</dd>
               </div>
             ))}
@@ -125,7 +121,8 @@ const kinds = [...new Set(timeline.map((t) => t.kind))]
     align-items: center;
     gap: 12px 18px;
   }
-  .ah-figure { width: min(100%, 300px); margin-inline: auto; padding: 10px; border: 1px solid var(--line-strong); }
+  .ah-figure { width: min(100%, 300px); margin-inline: auto; padding: 10px; background: var(--bg-raise); border: 1px solid var(--glass-line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .ah-figure img { border-radius: var(--radius-sm); }
   .ah-figure img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
   .ah-figure figcaption { padding: 8px 4px 2px; }
   .section-tight {

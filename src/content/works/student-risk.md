@@ -1,54 +1,79 @@
 ---
 title: 学生学业风险预警
-subtitle: 中国大学生服务外包创新创业大赛 A14 · 学生画像与可解释预警
-titleEn: "Student Academic Risk Early Warning"
-summaryEn: "A 139-feature student-by-semester panel built from 27 tables, a tuned blend model reaching AUC 0.9307 on a stratified 30% holdout, and SHAP explanations for each alert. West China regional 3rd prize."
-summary: "服务外包 A14：用学生多学期数据构建画像，预测学业风险，并为每条预警给出可解释的原因。"
-problem: "原始数据分散在 27 张表里；预警不光要准，还要能告诉老师“为什么这个学生有风险”。"
+titleEn: Early Warning for Student Academic Risk
+summary: "服务外包大赛 A14 题：用学生多学期数据预测学业风险，并解释每条预警的原因。"
+summaryEn: "Service outsourcing competition, Problem A14: predict academic risk from multi-semester student data and explain the reason behind each warning."
+challenge: '数据分散在 27 张表里，预警不光要准，还得能告诉老师"为什么"。'
+challengeEn: "The data is spread over 27 tables, and a warning has to be accurate and also tell the teacher why."
 contributions:
-  - "参与把 27 张表整理成学生 × 学期纵向面板，构造 139 维特征"
-  - "参与模型调优与融合，得到最终的 Blend-TopTuned 模型"
-  - "用 SHAP 给每条预警输出主要影响因素"
+  - "参与把 27 张表整理成学生 × 学期数据并构造特征"
+  - "参与模型调优与融合"
+  - "用 SHAP 为每条预警给出主要影响因素"
+contributionsEn:
+  - "Contributed to reshaping 27 tables into student × semester data and building the features"
+  - "Contributed to model tuning and blending"
+  - "Used SHAP to give the main contributing factors for every warning"
 outcome:
-  - "获西部赛区三等奖"
-  - "按学生分层的 30% 留出集上 AUC 0.9307、PR-AUC 0.9364"
-  - "代码在 GitHub 公开"
+  - "第十七届服务外包创新创业大赛西部区域赛三等奖（企业命题类）"
+  - "留出集 AUC 0.9307"
+outcomeEn:
+  - "Third Prize, Western Regional Round, 17th Service Outsourcing Innovation and Entrepreneurship Competition (enterprise-problem track)"
+  - "AUC 0.9307 on the hold-out set"
 period: "2026.03 – 2026.05"
+periodEn: "Mar – May 2026"
 status: completed
+category: ai-apps
+tier: more
 domains: [ai, modeling]
-role: 团队成员
+role: 特征工程、模型融合与可解释分析
+roleEn: Feature engineering, model blending and explainability
 team: 团队参赛
-stack: [Python, Pandas, 机器学习, SHAP, Flask]
-featured: false
-order: 10
+teamEn: Team entry
+award: 西部区域赛三等奖
+awardEn: Third Prize, Western Regional Round
+stack: [Python, Pandas, XGBoost, SHAP, Flask]
+order: 9
 verified: true
-award: 西部赛区三等奖
 metrics:
   - value: "0.9307"
     label: AUC
-    context: 最终模型 Blend-TopTuned，按学生分层切出的 30% 留出集；PR-AUC 0.9364
-  - value: 139 维
-    label: 特征
-    context: 学生 × 学期纵向面板，27 张表、约 2,500 名学生
+    labelEn: AUC
+    context: 按学生分层切出的 30% 留出集
+    contextEn: 30% hold-out set, stratified by student
+  - value: "0.9364"
+    label: PR-AUC
+    labelEn: PR-AUC
+    context: 同一留出集
+    contextEn: Same hold-out set
 links: []
 ---
 
-## 问题
+## 项目背景
 
-赛题给了 27 张表、约 2,500 名学生的行为与学业数据，要求提前识别学业风险，并解释原因。
+赛题给了 27 张表、约 2,500 名学生的行为与学业数据，要求提前识别学业风险，还要能告诉老师"为什么这个学生有风险"。
 
-## 方案
+## 系统功能
 
-- 从多表关联中构建学生画像特征。
-- **训练时剔除结果型特征。** 有些字段本身就是"已经出问题"的结果（比如后续成绩），放进模型会造成信息泄漏，指标好看但没有预警价值。
-- 最终模型 Blend-TopTuned：两个调参后的 XGBoost 在概率层按 0.6 / 0.4 加权融合，不再训练元模型。标签是"目标学期是否有挂科"，按学生分层 7:3 切分，避免同一个学生同时出现在训练集和测试集。
-- 用 SHAP 给出每个学生的风险贡献因素。
-- Flask 后端提供约 20 个 API，前端做成预警仪表盘。
+- 多表数据整理成学生 × 学期画像
+- 预测目标学期是否会挂科
+- 每条预警给出主要影响因素
+- 预警仪表盘
 
-## 迭代
+## 我负责的工作
 
-3 月提交的初版用随机森林、"平均成绩低于 60"作标签、80/20 随机切分。最终交付换成了上面的纵向面板和融合模型，两版的数字不能混用，这里只写最终版。
+- **特征工程**：参与把 27 张表整理成学生 × 学期纵向面板，构造 139 维特征。
+- **模型**：参与调优与融合，最终模型是两个调参后的 XGBoost 在概率层加权融合。
+- **可解释性**：用 SHAP 给每条预警输出主要影响因素。
 
-## 说明
+## 难点与解决
 
-赛题数据不公开，这里只描述方法，不展示样例。最终风险分布为低 2,372 人、中 76 人、高 52 人。
+**信息泄漏。** 有些字段本身就是"已经出问题"的结果，比如后续成绩。放进模型指标会很好看，但没有预警价值，所以训练时剔除。切分时按学生分层，避免同一个学生同时出现在训练集和测试集。
+
+## 结果
+
+- 获第十七届服务外包创新创业大赛西部区域赛三等奖（企业命题类）。
+- 按学生分层的 30% 留出集上 AUC 0.9307、PR-AUC 0.9364。
+
+## 复盘
+
+- 初版用随机森林、"平均分低于 60"作标签、随机切分，最终交付换成纵向面板和融合模型。两版数字口径不同，不能混用。

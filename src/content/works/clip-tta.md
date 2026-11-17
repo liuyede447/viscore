@@ -1,52 +1,64 @@
 ---
 title: CLIP 测试时适应的读写时序
-subtitle: 免训练在线 TTA：先更新还是先预测，差距从哪来
-titleEn: "Read/Write Order in Training-free CLIP Test-time Adaptation"
-summaryEn: "Across 8 benchmarks and 3 backbones, updating the cache before predicting beats predicting first by 11.28 pp on ImageNet-V2. A REFRESH control that refreshes the read-out without self-writing stays within 0.02 pp of predict-first, so the gap comes from the test sample writing itself into the cache, not from a better method."
-summary: "研究免训练的 CLIP 在线测试时适应：“先更新缓存再预测”为什么比“先预测”高这么多。"
-problem: "同一方法，先更新（UF）往往比先预测（PF）高出许多，常见解释是读出混合更好；这个解释是否成立，没有受控实验回答过。"
+titleEn: Read–Write Timing in CLIP Test-Time Adaptation
+summary: '研究 CLIP 测试时适应里，"先更新再预测"为什么比"先预测"高这么多。'
+summaryEn: "A study of why update-first scores so much higher than predict-first in CLIP test-time adaptation."
 contributions:
-  - "搭建 8 个数据集 × 3 种骨干（CLIP B/16、CLIP L/14、SigLIP）的评测环境，全部数据校验通过"
-  - "复现基线：EuroSAT 零样本 42.11%，与 TPT 论文的 42.01% 一致"
-  - "设计 REFRESH 对照，把“读出刷新”和“当前样本自写入”拆开"
-  - "试验五条方法改进路线，按预设判据如实判定未通过，再转向评测问题"
+  - "搭建 8 个数据集 × 3 种骨干的评测环境，并复现论文基线"
+  - "设计对照实验，把两种可能的解释拆开验证"
+contributionsEn:
+  - "Built an evaluation setup covering 8 datasets × 3 backbones and reproduced the paper baseline"
+  - "Designed a controlled experiment that separates the two possible explanations and tests each"
 outcome:
-  - "ImageNet-V2 上 UF − PF = +11.28 pp，而 REFRESH 与 PF 相差 ≤ 0.02 pp：差距来自样本自写入"
-  - "研究进行中，尚无稿件"
+  - "ImageNet-V2 上差距为 11.28 个百分点，对照实验表明差距几乎全部来自测试样本先写入缓存"
+  - "研究中，尚无稿件"
+outcomeEn:
+  - "The gap on ImageNet-V2 is 11.28 percentage points, and the control shows almost all of it comes from the test sample being written to the cache first"
+  - "Research in progress; no manuscript yet"
 period: "2026.10 – 至今"
+periodEn: "Oct 2026 – present"
 status: exploration
+category: modeling-research
+tier: more
 domains: [ai, vision]
 role: 独立研究
-stack: [Python, PyTorch, CLIP ViT-B/16, CLIP ViT-L/14, SigLIP, DINOv2, CUDA]
-featured: false
-order: 7
+roleEn: Independent research
+stack: [Python, PyTorch, CLIP ViT-B/16, CLIP ViT-L/14, SigLIP]
+order: 17
 verified: true
 metrics:
   - value: +11.28 pp
     label: 先更新 − 先预测
-    context: ImageNet-V2，10,000 张；这是读写顺序带来的差，不是方法提升
+    labelEn: Update-first minus predict-first
+    context: ImageNet-V2；这是读写顺序带来的差，不是方法提升
+    contextEn: ImageNet-V2; a difference caused by read–write order, not a method improvement
   - value: ≤ 0.02 pp
     label: REFRESH 对照与先预测之差
+    labelEn: REFRESH control vs predict-first
     context: 只刷新读出、不让当前样本写入缓存
+    contextEn: Readout refreshed, current sample not written to the cache
 links: []
 ---
 
-## 问题
+## 项目背景
 
-在线、免训练的 CLIP 测试时适应方法会维护一个原型缓存。同一个方法，"先用当前样本更新缓存再预测"（UF）往往比"先预测再更新"（PF）高不少。常见解释是读出时的混合更好。这个解释对不对？
+研究免训练的 CLIP 在线测试时适应。同一方法，先更新（UF）往往比先预测（PF）高出许多，常见解释是读出混合更好。这个解释是否成立，没有受控实验回答过。
 
-## 做法
+## 我负责的工作
 
-- 8 个数据集全部校验过（ImageNet-A / R / V2 / Sketch、EuroSAT、Food101、Aircraft、Cars 等），骨干用 CLIP ViT-B/16、CLIP ViT-L/14、SigLIP-B/16。
-- 先复现基线：EuroSAT 零样本准确率 42.11%，TPT 论文报告 42.01%，对得上。
-- 设计了一个 REFRESH 对照：读出状态照常刷新，但不让当前样本写进缓存。
+- **评测环境**：搭建 8 个数据集 × 3 种骨干的评测环境，数据全部校验。
+- **复现基线**：EuroSAT 零样本 42.11%，与 TPT 论文报告的 42.01% 一致。
+- **对照实验**：设计 REFRESH 对照，读出照常刷新，但不让当前样本写进缓存，把两种解释拆开。
 
-## 发现
+## 难点与解决
 
-ImageNet-V2 上 UF 比 PF 高 11.28 个百分点，而 REFRESH 和 PF 的差不超过 0.02 个百分点。也就是说，UF 的优势几乎全部来自当前测试样本先把自己写进了缓存，再被自己读出来，而不是读出机制更好。
+**方法改进没有成功。** 先试了五条方法改进路线，都没达到预先定好的判据，于是如实判定未通过，转向研究这个评测问题本身。
 
-## 状态
+## 结果
 
-研究中，还没有稿件。2026 年 10 月到 11 月试过五条方法改进路线，都没达到预先定好的判据，于是转成做这个"读写时序"的评测问题。机制的量化分析还没做完。
+- ImageNet-V2 上 UF 比 PF 高 11.28 个百分点，而 REFRESH 与 PF 相差不超过 0.02 个百分点：差距几乎全部来自测试样本先把自己写进缓存。
+- 研究进行中，尚无稿件。
 
-在 RTX 5060（8 GB）上做全部实验，环境 torch 2.8 + CUDA 12.9。
+## 复盘
+
+- 机制的量化分析还没做完。

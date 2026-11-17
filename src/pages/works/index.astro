@@ -1,80 +1,311 @@
 ---
+/**
+ * 作品页。上面是 6 张精选大卡（封面、标题、一句话、主成果），其中两届电赛的 K230 项目合成一张；
+ * 下面是其余项目的紧凑卡片（标题、一句话、标签）。筛选按四个主类，地址栏带 ?c=。
+ */
 import Base from '@/layouts/Base.astro'
-import ProjectCard from '@/components/ProjectCard.astro'
-import { getWorks } from '@/lib/content'
-import { DOMAIN_LABEL, type Domain } from '@/config/site'
+import Cover from '@/components/Cover.astro'
+import Status from '@/components/Status.astro'
+import { WORK_CATEGORY } from '@/content.config'
+import { useI18n } from '@/i18n'
+import { getWorks, view } from '@/lib/content'
 
+const { lang, t, href } = useI18n(Astro)
 const works = await getWorks()
-const domains = (Object.keys(DOMAIN_LABEL) as Domain[])
-  .map((k) => ({ k, ...DOMAIN_LABEL[k], n: works.filter((w) => w.data.domains.includes(k)).length }))
-  .filter((d) => d.n > 0)
+const K230 = ['aim-k230', 'steel-ball-2026']
+const featured = works.filter((w) => w.data.tier === 'featured' && !K230.includes(w.id))
+const k230 = K230.flatMap((id) => works.find((w) => w.id === id) ?? [])
+// 精选的顺序：K230 合并卡排在第三位
+const featCards = [...featured.slice(0, 2).map((w) => ({ w })), ...(k230.length === 2 ? [{ group: k230 }] : []), ...featured.slice(2).map((w) => ({ w }))] as (
+  | { w: (typeof works)[number]; group?: undefined }
+  | { group: typeof works; w?: undefined }
+)[]
+const more = works.filter((w) => w.data.tier === 'more')
+const cats = WORK_CATEGORY.map((k) => ({ k, n: works.filter((w) => w.data.category === k).length })).filter((c) => c.n > 0)
 ---
 
-<Base title="作品" description="刘烨德的项目复盘：视觉、嵌入式、物联网、ROS 机器人、深度学习、AI 开发与数学建模。每个项目写明问题、方案、难点、实测结果和状态。">
-  <section class="wrap page-head">
-    <p class="label"><b>WORKS</b> · {works.length} 个项目 · Projects</p>
-    <h1>作品 <span class="h-en" lang="en">Works</span></h1>
-    <p class="intro">每个项目都按简历的写法列出：做什么、解决的问题、我的工作、技术栈和结果。没有结果的项目照实写进度和学到的东西；团队项目只写我参与的部分。点卡片看完整复盘。</p>
-    <div class="filters" role="group" aria-label="按方向筛选">
-      <button type="button" data-f="all" aria-pressed="true">全部 <span lang="en">All</span> <sup>{works.length}</sup></button>
-      {domains.map((d) => <button type="button" data-f={d.k} aria-pressed="false">{d.zh} <span lang="en">{d.en}</span> <sup>{d.n}</sup></button>)}
+<Base title={t.works.title} description={t.works.description} backHome={false}>
+  <section class="wrap wk-top">
+    <div class="wk-h">
+      <h1>{t.works.title}</h1>
+      <p class="label">{t.works.count(works.length)}</p>
     </div>
-    <p class="label filter-summary" id="work-summary" aria-live="polite">显示 {works.length} 个项目</p>
+    <div class="filters" role="group" aria-label={t.works.filterAria}>
+      <button type="button" data-f="all" aria-pressed="true">{t.works.all} <sup>{works.length}</sup></button>
+      {cats.map((c) => <button type="button" data-f={c.k} aria-pressed="false">{t.category[c.k]} <sup>{c.n}</sup></button>)}
+    </div>
+    <p class="sr-only" id="work-summary" aria-live="polite" data-tpl={t.works.showing(0).replace('0', '{n}')} data-one={t.works.showing(1)}>{t.works.showing(works.length)}</p>
   </section>
-  <section class="wrap">
-    <ol class="cards" id="work-list">
-      {works.map((w, i) => <li data-domains={w.data.domains.join(' ')}><ProjectCard work={w} index={i} /></li>)}
+
+  <section class="wrap wk-sec" aria-labelledby="feat-h">
+    <h2 class="label" id="feat-h">{t.works.featured}</h2>
+    <ol class="feat" id="feat-list">
+      {
+        featCards.map((c) =>
+          c.group ? (
+            <li data-c={c.group[0].data.category} data-n={c.group.length}>
+              <div class="fc fc-group">
+                <a class="fc-cover" href={href(`/works/${c.group[0].id}`)} tabindex="-1" aria-hidden="true">
+                  <Cover work={c.group[0]} />
+                </a>
+                <div class="fc-body">
+                  <h3 class="fc-title">{t.works.k230Title}</h3>
+                  <p class="fc-sum">{t.works.k230Sum}</p>
+                  <p class="fc-out">{t.works.k230Out}</p>
+                  <p class="fc-links">
+                    <a href={href(`/works/${c.group[0].id}`)}>{t.works.k230A} →</a>
+                    <a href={href(`/works/${c.group[1].id}`)}>{t.works.k230B} →</a>
+                  </p>
+                </div>
+              </div>
+            </li>
+          ) : (
+            <li data-c={c.w.data.category} data-n="1">
+              <a class="fc" href={href(`/works/${c.w.id}`)}>
+                <span class="fc-cover">
+                  <Cover work={c.w} big />
+                </span>
+                <span class="fc-body">
+                  <span class="fc-title">{view(c.w, lang).title}</span>
+                  <span class="fc-sum">{view(c.w, lang).summary}</span>
+                  <span class="fc-out">{view(c.w, lang).outcome[0]}</span>
+                </span>
+              </a>
+            </li>
+          ),
+        )
+      }
+    </ol>
+  </section>
+
+  <section class="wrap wk-sec" aria-labelledby="more-h">
+    <h2 class="label" id="more-h">{t.works.more}</h2>
+    <ol class="mc-list" id="more-list">
+      {
+        more.map((w) => {
+          const v = view(w, lang)
+          return (
+            <li data-c={v.category} data-n="1">
+              <a class="mc card" href={href(`/works/${w.id}`)}>
+                <span class="mc-title">{v.title}</span>
+                <span class="mc-sum">{v.summary}</span>
+                <span class="mc-tags">
+                  <i>{t.category[v.category]}</i>
+                  <Status status={v.status} />
+                  {v.award && <i class="aw">{v.award}</i>}
+                </span>
+              </a>
+            </li>
+          )
+        })
+      }
     </ol>
   </section>
 </Base>
 
 <script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('.filters button')
-  const rows = document.querySelectorAll<HTMLElement>('#work-list > li')
-  const summary = document.querySelector('#work-summary')
-  const apply = (domain: string | null) => {
-    const selected = [...buttons].find((button) => button.dataset.f === domain) ?? buttons[0]
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.filters button')]
+  const items = [...document.querySelectorAll<HTMLElement>('#feat-list > li, #more-list > li')]
+  const sections = [...document.querySelectorAll<HTMLElement>('.wk-sec')]
+  const summary = document.querySelector<HTMLElement>('#work-summary')
+  const apply = (cat: string | null) => {
+    const selected = buttons.find((b) => b.dataset.f === cat) ?? buttons[0]
     if (!selected) return
-    const filter = selected.dataset.f ?? 'all'
-    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === selected)))
-    rows.forEach((row) => (row.hidden = filter !== 'all' && !(row.dataset.domains ?? '').split(' ').includes(filter)))
-    if (summary) summary.textContent = `显示 ${[...rows].filter((row) => !row.hidden).length} 个项目`
+    const f = selected.dataset.f ?? 'all'
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === selected)))
+    items.forEach((li) => (li.hidden = f !== 'all' && li.dataset.c !== f))
+    sections.forEach((s) => (s.hidden = !s.querySelector('li:not([hidden])')))
+    const n = items.filter((li) => !li.hidden).reduce((sum, li) => sum + Number(li.dataset.n ?? 1), 0)
+    if (summary) summary.textContent = n === 1 ? (summary.dataset.one ?? '') : (summary.dataset.tpl ?? '').replace('{n}', String(n))
   }
-  buttons.forEach((button) => button.addEventListener('click', () => {
-    const url = new URL(location.href)
-    const domain = button.dataset.f ?? 'all'
-    if (domain === 'all') url.searchParams.delete('d')
-    else url.searchParams.set('d', domain)
-    history.replaceState(null, '', url)
-    apply(domain)
-  }))
-  apply(new URLSearchParams(location.search).get('d'))
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const url = new URL(location.href)
+      const f = b.dataset.f ?? 'all'
+      if (f === 'all') url.searchParams.delete('c')
+      else url.searchParams.set('c', f)
+      history.replaceState(history.state, '', url)
+      apply(f)
+    }),
+  )
+  apply(new URLSearchParams(location.search).get('c'))
+
+  // 从详情页返回时恢复滚动位置：筛选会改变页面高度，浏览器自己恢复的位置可能不准
+  const KEY = `scroll:${location.pathname}${location.search}`
+  addEventListener('pagehide', () => {
+    try {
+      sessionStorage.setItem(`scroll:${location.pathname}${location.search}`, String(scrollY))
+    } catch {
+      /* 存不了就交给浏览器 */
+    }
+  })
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  if (nav?.type === 'back_forward') {
+    try {
+      const y = Number(sessionStorage.getItem(KEY))
+      if (y > 0) requestAnimationFrame(() => scrollTo(0, y))
+    } catch {
+      /* 同上 */
+    }
+  }
 </script>
 
 <style>
+  .wk-top {
+    display: grid;
+    gap: 14px;
+    padding-block: clamp(20px, 3vw, 36px) 8px;
+  }
+  .wk-h {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  h1 {
+    font-size: var(--step-3);
+    line-height: 1.1;
+  }
   .filters {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 20px;
   }
-  .filter-summary {
-    margin-top: 12px;
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .cards {
+  .wk-sec {
+    display: grid;
+    gap: 14px;
+    margin-top: 22px;
+  }
+  .wk-sec[hidden] {
+    display: none;
+  }
+  .wk-sec:last-of-type {
+    margin-bottom: 72px;
+  }
+  ol {
     list-style: none;
-    margin: 0 0 80px;
+    margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
+    gap: 20px;
   }
-  .cards > li {
+  li {
     display: grid;
   }
-  .cards > li[hidden] {
+  li[hidden] {
     display: none;
+  }
+  /* ---------- 精选大卡 ---------- */
+  .feat {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 28px 20px;
+  }
+  .fc {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    text-decoration: none;
+    color: inherit;
+  }
+  .fc-cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--glass-line);
+    transition: border-color 0.3s, transform 0.5s var(--ease), box-shadow 0.5s;
+  }
+  .fc-cover :global(.cover) {
+    transition: transform 0.9s var(--ease);
+  }
+  .fc:hover .fc-cover {
+    border-color: rgb(244 241 234 / 0.5);
+    transform: translateY(-4px);
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9);
+  }
+  .fc:hover .fc-cover :global(.cover) {
+    transform: scale(1.04);
+  }
+  .fc-body {
+    display: grid;
+    gap: 6px;
+    padding-inline: 4px;
+  }
+  .fc-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1.18rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .fc-sum {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .fc-out {
+    margin: 0;
+    padding-left: 12px;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--ink);
+    border-left: 2px solid var(--accent);
+  }
+  .fc-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+  }
+  /* ---------- 紧凑卡片 ---------- */
+  .mc-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 14px;
+  }
+  .mc {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .mc-title {
+    font-family: var(--font-sans);
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .mc-sum {
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+  .mc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    color: var(--ink-3);
+  }
+  .mc-tags i {
+    font-style: normal;
+  }
+  .mc-tags .aw {
+    color: var(--sky);
   }
 </style>

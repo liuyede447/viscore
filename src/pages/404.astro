@@ -1,15 +1,30 @@
 ---
 import Base from '@/layouts/Base.astro'
+import { zh } from '@/i18n/zh'
+import { en } from '@/i18n/en'
+// 静态托管只有一个 404.html（中文）。访问的是 /en/ 下的地址时，由脚本换成英文
+const EN = { ...en.notFound, back: en.nav.backHome }
 ---
 
-<Base title="信号丢失">
-  <section class="wrap lost">
-    <p class="label"><b>404</b> · NO CARRIER</p>
-    <h1>这里没有信号</h1>
-    <p>链接可能已经失效，或者页面还没写好。</p>
-    <a href="/">回到首页 →</a>
+<Base title={zh.notFound.title} noindex backHome={false}>
+  <section class="wrap lost" data-en={JSON.stringify(EN)}>
+    <p class="label"><b>404</b> · <span data-k="label">{zh.notFound.label}</span></p>
+    <h1 data-k="heading">{zh.notFound.heading}</h1>
+    <p data-k="body">{zh.notFound.body}</p>
+    <a href="/" data-k="home">{zh.notFound.home}</a>
   </section>
 </Base>
+
+<script>
+  if (/^\/en(\/|$)/.test(location.pathname)) {
+    const box = document.querySelector<HTMLElement>('.lost')
+    const en = JSON.parse(box?.dataset.en ?? '{}') as Record<string, string>
+    document.documentElement.lang = 'en'
+    document.title = `${en.title} · VISCORE`
+    box?.querySelectorAll<HTMLElement>('[data-k]').forEach((el) => (el.textContent = en[el.dataset.k ?? ''] ?? el.textContent))
+    box?.querySelector('a')?.setAttribute('href', '/en/')
+  }
+</script>
 
 <style>
   .lost { min-height: 60vh; display: grid; align-content: center; gap: 16px; }

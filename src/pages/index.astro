@@ -1,138 +1,112 @@
 ---
 import Base from '@/layouts/Base.astro'
 import Avatar from '@/islands/Avatar.tsx'
-import CapabilityMap from '@/components/CapabilityMap.astro'
 import ArcGallery from '@/components/ArcGallery.astro'
-import { getNotes, getWorks, formatDate } from '@/lib/content'
-import { RESEARCH } from '@/data/research'
-import { SITE } from '@/config/site'
-import '@fontsource/cormorant-upright/500.css'
-import '@fontsource/cormorant-upright/600.css'
-import '@fontsource/mansalva/400.css'
+import { WORK_CATEGORY } from '@/content.config'
+import { getWorks, view } from '@/lib/content'
+import { NAV, SITE } from '@/config/site'
+import { HOME_NODES } from '@/data/home-nodes'
+import { useI18n } from '@/i18n'
 import '@/styles/stage.css'
 
+const { lang, t, href, pick } = useI18n(Astro)
 const works = await getWorks()
-const featuredIds = ['jetson-industrial', 'ros-shooter', 'steel-ball-2026', 'aim-k230', 'dual-rover', 'openhomeguard', 'qpc-yolo26', 'clip-tta', 'cumcm-2026-b', 'sentry', 'deskdock']
-const featured = featuredIds.flatMap((id) => works.find((w) => w.id === id) ?? [])
-const notes = (await getNotes()).slice(0, 3)
+const byId = (id: string) => works.find((w) => w.id === id)
+// 首页弧波只放精选项目
+const featured = works.filter((w) => w.data.tier === 'featured')
+// 首屏的跳转按钮：作品、研究、关于、简历
+const JUMPS = NAV.filter((n) => n.href !== '/')
 
-// 实验室预告里的小星座图：确定性抖动，构建时生成
-const L = 4
-const dq = Math.sqrt(3 / (2 * (L * L - 1)))
-const dots = Array.from({ length: 16 }, (_, n) => {
-  const x = (2 * (n % L) - L + 1) * dq
-  const y = (2 * Math.floor(n / L) - L + 1) * dq
-  return Array.from({ length: 18 }, (_, k) => {
-    const a = Math.sin(n * 91.7 + k * 12.9898) * 43758.5453
-    const b = Math.sin(n * 47.3 + k * 78.233) * 12543.123
-    return { x: x + (a - Math.floor(a) - 0.5) * 0.16, y: y + (b - Math.floor(b) - 0.5) * 0.16 }
-  })
-}).flat()
-
-// 履历时间轴：每一条是一个镜头停靠点（data-shot），人物在左，文字在右
-const RESUME = [
-  {
-    shot: 'tl-a',
-    period: '2024.09 — 2028.06',
-    place: '四川师范大学 · 通信工程',
-    role: '物理与电子工程学院本科 · AI 机器人创新协会副会长',
-    points: ['部分课程：计算机网络 99、电子技术基础课程设计 94、电路分析与电子线路（1）91', '校级三等奖学金 ×3、优秀团干部', '全国计算机等级考试三级（Linux）'],
-    href: '/about',
-  },
-  {
-    shot: 'tl-b',
-    period: '2025',
-    place: '全国大学生电子设计竞赛 · 四川省二等奖',
-    role: 'E 题 简易瞄准装置 · 视觉算法与核心控制',
-    points: ['K230 上 90 fps 采集，Canny + 多边形逼近找矩形靶，对角线交点求靶心', '设计串口帧协议，触摸屏 10 键现场调参，参数掉电保存'],
-    href: '/works/aim-k230',
-  },
-  {
-    shot: 'tl-c',
-    period: '2026',
-    place: '电赛 H 题省三 · 数学建模 B 题省三',
-    role: 'K230 钢球跟踪 / 无线电干扰源定位与清除',
-    points: ['YOLOv8 kmodel + 一维卡尔曼跟踪，按推理耗时前推补偿延迟，RTSP 上位机回放', '数模：集合定位 + 分支定界，官方正式测试 6 局全部清除'],
-    href: '/works/steel-ball-2026',
-  },
-  {
-    shot: 'tl-d',
-    period: '无人车赛项',
-    place: '中国机器人及人工智能大赛 · 国优 ×2、省二 ×2',
-    role: 'ROS1 无人车 · 射击与视觉巡航',
-    points: ['AR 码识靶，旋转靶 Kasa + Gauss-Newton 拟合，串口击发', '双车巡航：Hector SLAM、独立安全节点，主车自测完整跑通 171.4 s'],
-    href: '/works/ros-shooter',
-  },
-  {
-    shot: 'tl-a',
-    period: '2026',
-    place: '服务外包创新创业大赛 · 西部赛区三等奖',
-    role: 'A14 学生学业风险预警 · 团队成员',
-    points: ['27 张表整理成 139 维学生 × 学期面板', '留出集 AUC 0.9307、PR-AUC 0.9364，SHAP 解释每条预警'],
-    href: '/works/student-risk',
-  },
-  {
-    shot: 'tl-b',
-    period: '2026 — 至今',
-    place: '边缘部署 · 研究 · AI 工具',
-    role: 'Jetson TensorRT / CLIP 测试时适应 / Claude Code',
-    points: ['Orin NX Super 上 TensorRT FP16 纯引擎 7.9 ms', 'CLIP TTA 读写时序受控实验：UF − PF = +11.28 pp 来自样本自写入', '用 AI 编程工具做 Sentry、DeskDock、OrbitFiles'],
-    href: '/works/jetson-industrial',
-  },
-]
+/**
+ * 成长轴。每个节点是一个镜头停靠点（data-shot）：人物在左，文字在右。
+ * 节点里的徽章和项目小卡取自所挂作品的 frontmatter（award / metrics / summary / stack），作品页改了数字，这里跟着变。
+ */
+const timeline = HOME_NODES.map((n, i) => {
+  const cards = n.works.flatMap((id) => byId(id) ?? []).map((w) => view(w, lang))
+  const fromWorks = cards.flatMap((w) => w.metrics.slice(0, 1).map((m) => ({ v: m.value, l: m.label, c: m.context })))
+  const own = (n.chips ?? []).map((c) => ({ v: pick(c.v), l: pick(c.l), c: undefined as string | undefined }))
+  return { shot: n.shot, href: n.href, period: pick(n.period), place: pick(n.place), role: pick(n.role), note: n.note && pick(n.note), no: String(i + 1).padStart(2, '0'), cards, chips: [...own, ...fromWorks] }
+})
 ---
 
 <Base>
-  <Avatar client:load variant="stage" />
+  <div class="stage-bg" aria-hidden="true"><div class="stage-floor"></div></div>
+  <p class="hero-giant" aria-hidden="true">LIU YEDE</p>
+  <Avatar client:load variant="stage" label={t.home.avatarLabel} loadingText={t.home.avatarLoading} />
   <div class="stage-scrim" aria-hidden="true"></div>
   <div class="hero-gradient" aria-hidden="true"></div>
   <div class="glass-rail" aria-hidden="true"></div>
   <div class="hero-chrome" aria-hidden="true">
     <div class="hero-frame"></div>
-    <span class="hero-mark tl">+</span>
-    <span class="hero-mark tr">+</span>
-    <span class="hero-mark bl">+</span>
-    <span class="hero-mark br">+</span>
-    <div class="hero-meta hm-tl"><span class="hm-name">刘烨德 Liu Yede</span><span>Vision · Embedded · Robotics</span></div>
+    <div class="hero-meta hm-tl"><span class="hm-rec"></span>Vision · Embedded · Robotics</div>
     <div class="hero-meta hm-tr">Portfolio — 2026</div>
-    <div class="hero-meta hm-bl">Signal → Silicon → Motion</div>
-    <div class="hero-meta hm-right">Sichuan Normal University</div>
+    <div class="hero-meta hm-right">Signal → Silicon → Motion</div>
+  </div>
+  <div class="hud" aria-hidden="true">
+    <span class="hud-sys">SYS // VISCORE_CV_HUD</span>
+    <span class="hud-node">NODE_01</span>
   </div>
   <div class="stage-grain" aria-hidden="true"></div>
 
   <div class="stage-content">
     <section class="hero" data-shot="hero">
       <div class="hero-intro">
-        <p class="hero-kicker mono">VISCORE · 视觉智能与边缘计算工程</p>
+        <p class="hero-kicker mono"><i></i>{t.home.kicker}</p>
         <h1>
-          <span class="hero-latin" lang="en">Liu Yede</span>
-          <span class="hero-name">刘烨德</span>
+          <span class="hero-name">{t.home.name}</span>
+          <span class="hero-role">{t.home.role}</span>
         </h1>
-        <p class="hero-sub">视觉 · 嵌入式 · 物联网 · ROS / Linux · 深度学习 · AI 开发</p>
-        <p class="hero-lead">
-          四川师范大学通信工程本科。把视觉模型部署到 Jetson 和 K230，在 Ubuntu 上联调 ROS 无人车，也用 AI 编程工具写自己每天在用的软件。
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="#projects">看代表项目</a>
-          <a class="btn" href={SITE.resume} download>简历 PDF ↓</a>
-        </div>
+        <p class="hero-lead">{t.home.lead}</p>
+        <nav class="hero-cta" aria-label={t.home.ctaAria}>
+          {JUMPS.map((j, i) => (
+            <a class:list={['btn', i === 0 && 'btn-primary']} href={href(j.href)}>{t.nav[j.key]}<span class="btn-ic" aria-hidden="true">→</span></a>
+          ))}
+        </nav>
       </div>
+      <ul class="hero-facts" aria-label={t.home.factsAria}>
+        {WORK_CATEGORY.map((c, i) => (
+          <li><a href={href(`/works?c=${c}`)}><span class="mono">0{i + 1}</span>{t.category[c]}<i aria-hidden="true">→</i></a></li>
+        ))}
+      </ul>
       <div class="scroll-cue" aria-hidden="true">
-        <span class="mono">SCROLL · 向下滚动</span>
         <span class="scroll-track"><i></i></span>
+        <span class="mono">SCROLL</span>
       </div>
     </section>
 
     <section class="resume" aria-labelledby="resume-h">
-      <h2 class="resume-title" id="resume-h"><span lang="en">Résumé</span> 履历</h2>
+      <header class="resume-head">
+        <h2 class="resume-title" id="resume-h">{t.home.timeline}</h2>
+      </header>
       <ol class="timeline">
-        {RESUME.map((e) => (
-          <li class="tl-entry" data-shot={e.shot}>
+        {timeline.map((e) => (
+          <li class="tl-entry" data-shot={e.shot} data-node={`NODE_${e.no} // ${e.place}`}>
             <span class="tl-dot" aria-hidden="true"></span>
-            <p class="tl-period mono">{e.period}</p>
-            <h3 class="tl-place"><a href={e.href}>{e.place}</a></h3>
+            <p class="tl-period mono"><b>{e.no}</b>{e.period}</p>
+            <h3 class="tl-place"><a href={href(e.href)}>{e.place}</a></h3>
             <p class="tl-role">{e.role}</p>
-            <ul class="tl-points">{e.points.map((p) => <li>{p}</li>)}</ul>
+            {e.chips.length > 0 && (
+              <ul class="tl-chips">
+                {e.chips.map((c) => <li title={c.c}><b>{c.v}</b><span>{c.l}</span></li>)}
+              </ul>
+            )}
+            {e.note && <p class="tl-note">{e.note}</p>}
+            {e.cards.length > 0 && (
+              <ul class="tl-cards">
+                {e.cards.map((w) => (
+                  <li>
+                    <a class="tl-card" href={href(`/works/${w.id}`)}>
+                      <span class="tl-card-h">
+                        <b>{w.title}</b>
+                        <em>{w.award ?? w.role}</em>
+                      </span>
+                      <span class="tl-card-p">{w.summary}</span>
+                      <span class="tl-card-t">{w.stack.slice(0, 4).map((s) => <i>{s}</i>)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ol>
@@ -142,94 +116,48 @@ const RESUME = [
       <ArcGallery works={featured} total={works.length} />
     </div>
 
-    <section class="section wrap" id="capabilities" data-shot="close">
-      <div class="section-head">
-        <h2>能力地图 <span class="h-en" lang="en">Capabilities</span></h2>
-        <a class="more" href="/works">浏览全部 {works.length} 项</a>
-      </div>
-      <CapabilityMap />
-    </section>
-
-  <section class="section research" data-shot="low">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>研究</h2>
-        <a class="more" href="/research">研究页</a>
-      </div>
-      <div class="res-grid">
-        {
-          RESEARCH.map((r) => (
-            <a class="res" href={`/research#${r.slug}`}>
-              <span class="label">
-                <b>Q</b> · 研究问题
-              </span>
-              <h3>{r.title}</h3>
-              <p>{r.question}</p>
-              <span class="res-find">{r.findings[0]}</span>
-            </a>
-          ))
-        }
-      </div>
+    <div class="stage-solid">
+      <section class="section contact">
+        <div class="wrap contact-in card" data-reveal>
+          <div>
+            <p class="label">{t.home.contactLabel}</p>
+            <h2>{t.home.contactA}<br /><span class="grad">{t.home.contactB}</span></h2>
+          </div>
+          <ul class="contact-links">
+            <li><a class="btn btn-primary" href={href(SITE.resume)}>{t.home.resumeBtn}<span class="btn-ic" aria-hidden="true">→</span></a></li>
+            {SITE.links.map((l) => (
+              <li>
+                <a class="btn" href={l.href} target={l.href.startsWith('https:') ? '_blank' : undefined} rel="me noopener">
+                  {pick(l.label)}<span class="btn-ic" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
-  </section>
-
-  <section class="section lab-teaser">
-    <div class="wrap lab-grid">
-      <div>
-        <p class="label"><b>LAB</b> · 可以动手的实验</p>
-        <h2>把课本上的曲线算出来</h2>
-        <p class="lab-copy">
-          实验室里的东西都是真算的：星座图实时加高斯噪声、统计误码率，再和理论曲线对照；letterbox 坐标反算可以拖着看框为什么会偏。
-        </p>
-        <ul class="lab-links">
-          <li><a href="/lab/qam"><span class="mono">01</span> QAM 星座与 AWGN 信道</a></li>
-          <li><a href="/lab/letterbox"><span class="mono">02</span> letterbox 坐标反算</a></li>
-        </ul>
-      </div>
-      <a class="lab-viz" href="/lab/qam" aria-label="打开 QAM 实验">
-        <svg viewBox="-1.3 -1.3 2.6 2.6" aria-hidden="true">
-          <line x1="-1.3" y1="0" x2="1.3" y2="0" class="ax"></line>
-          <line x1="0" y1="-1.3" x2="0" y2="1.3" class="ax"></line>
-          {dots.map((p) => <circle cx={p.x} cy={p.y} r="0.012" />)}
-        </svg>
-        <span class="mono">16-QAM · 示意</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>最近的笔记</h2>
-        <a class="more" href="/garden">笔记</a>
-      </div>
-      <ul class="notes">
-        {
-          notes.map((n) => (
-            <li>
-              <a href={`/garden/${n.id}`}>
-                <span class="label">{n.data.topic}</span>
-                <span class="note-title">{n.data.title}</span>
-                <span class="note-desc">{n.data.description}</span>
-                <span class="mono note-date">{formatDate(n.data.updated)}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
   </div>
   <script>
-    // 履历：参考线（视口 30%）所在的那一条高亮，其余变淡
+    // 成长轴：参考线（视口 30%，和 Avatar 运镜用的是同一条）落在哪个节点里，哪个节点高亮；左上角 HUD 跟着显示节点名
     const entries = [...document.querySelectorAll<HTMLElement>('.tl-entry')]
+    const resume = document.querySelector<HTMLElement>('.resume')
+    const hud = document.querySelector<HTMLElement>('.hud')
+    const hudNode = document.querySelector<HTMLElement>('.hud-node')
+    let last = -1
     const mark = () => {
+      document.documentElement.toggleAttribute('data-past-hero', scrollY > innerHeight * 0.4)
       const line = innerHeight * 0.3
-      let cur = -1
+      let cur = 0
       entries.forEach((e, i) => {
-        if (e.getBoundingClientRect().top <= line + 40) cur = i
+        if (e.getBoundingClientRect().top <= line) cur = i
       })
-      entries.forEach((e, i) => e.classList.toggle('is-active', i === Math.max(0, cur)))
+      if (cur !== last) {
+        entries.forEach((e, i) => e.classList.toggle('is-active', i === cur))
+        if (hudNode) hudNode.textContent = entries[cur]?.dataset.node ?? ''
+        last = cur
+      }
+      const r = resume?.getBoundingClientRect()
+      hud?.classList.toggle('on', !!r && r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.5)
     }
     document.querySelector('.timeline')?.classList.add('is-live')
     addEventListener('scroll', mark, { passive: true })
@@ -238,192 +166,60 @@ const RESUME = [
   </script>
 </Base>
 
-
-
 <style>
-  h1 {
+  /* 联系放在不透明底上，人物不再从缝里露出来 */
+  .stage-solid {
+    position: relative;
+    margin-top: clamp(64px, 10vw, 128px);
+    background: var(--bg);
+  }
+  .stage-solid::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 220px;
+    background: linear-gradient(to top, var(--bg), transparent);
+    pointer-events: none;
+  }
+  /* 联系：页面收尾的一张大卡 */
+  .contact {
+    padding-top: 0;
+  }
+  .contact-in {
     display: grid;
-    gap: 6px;
-  }
-  #capabilities {
-    scroll-margin-top: 60px;
-  }
-  .now-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .now-list a {
-    display: grid;
-    grid-template-columns: 90px 1fr auto;
-    gap: 4px 24px;
-    padding: 20px 16px;
-    border: 1px solid var(--line);
-    border-left: 2px solid var(--warm);
-    background: var(--bg-raise);
-    text-decoration: none;
-  }
-  .now-title {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: var(--step-1);
-  }
-  .now-sub {
-    grid-column: 2;
-    color: var(--ink-2);
-    font-size: 0.92rem;
-  }
-  .now-m {
-    grid-column: 3;
-    grid-row: 1 / 3;
-    align-self: center;
-    color: var(--warm);
-  }
-  .rows {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--line);
-  }
-  .res-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-  }
-  .res {
-    display: grid;
-    gap: 12px;
-    align-content: start;
-    padding: 28px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--bg-raise) 94%, transparent);
-    box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.7);
-    text-decoration: none;
-    transition: border-color 0.25s;
-  }
-  .res:hover {
-    border-color: var(--accent);
-    color: inherit;
-  }
-  .res h3 {
-    font-size: var(--step-1);
-  }
-  .res p {
-    color: var(--ink-2);
-    font-size: 0.94rem;
-  }
-  .res-find {
-    font-size: 0.88rem;
-    color: var(--ink);
-    padding-left: 12px;
-    border-left: 2px solid var(--accent);
-  }
-  .lab-teaser {
-    border-block: 1px solid var(--line);
-    background: var(--bg-raise);
-  }
-  .lab-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(24px, 5vw, 80px);
+    grid-template-columns: 1.2fr auto;
+    gap: clamp(24px, 5vw, 72px);
     align-items: center;
+    padding: clamp(28px, 5vw, 72px);
+    max-width: calc(var(--max) - 2 * var(--gutter));
+    width: calc(100% - 2 * var(--gutter));
+    background:
+      radial-gradient(60% 90% at 100% 0%, rgb(125 211 252 / 0.16), transparent 70%),
+      radial-gradient(50% 80% at 0% 100%, rgb(255 190 130 / 0.14), transparent 70%),
+      var(--bg-raise);
   }
-  .lab-grid h2 {
-    font-size: var(--step-3);
-    margin: 14px 0 20px;
+  .contact-in h2 {
+    font-size: var(--step-4);
+    line-height: 1.08;
+    margin: 16px 0 0;
   }
-  .lab-copy {
-    color: var(--ink-2);
-    max-width: 34em;
-  }
-  .lab-links {
+  .contact-links {
     list-style: none;
-    padding: 0;
-    margin: 28px 0 0;
-    border-top: 1px solid var(--line);
-  }
-  .lab-links a {
-    display: flex;
-    gap: 16px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
-  }
-  .lab-links .mono {
-    color: var(--accent);
-  }
-  .lab-viz {
-    display: grid;
-    gap: 10px;
-    justify-items: center;
-    text-decoration: none;
-    color: var(--ink-3);
-  }
-  .lab-viz svg {
-    width: min(100%, 420px);
-    aspect-ratio: 1;
-    border: 1px solid var(--line);
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 10% 10%;
-  }
-  .lab-viz circle {
-    fill: var(--accent);
-    opacity: 0.75;
-  }
-  .lab-viz .ax {
-    stroke: var(--line-strong);
-    stroke-width: 0.006;
-  }
-  .notes {
-    list-style: none;
-    padding: 0;
     margin: 0;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }
-  .notes a {
+    padding: 0;
     display: grid;
     gap: 10px;
-    align-content: start;
-    height: 100%;
-    padding: 24px 0;
-    border-top: 1px solid var(--line-strong);
-    text-decoration: none;
+    min-width: 240px;
   }
-  .note-title {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: 1.08rem;
-    color: var(--ink);
-  }
-  .notes a:hover .note-title {
-    color: var(--accent);
-  }
-  .note-desc {
-    color: var(--ink-2);
-    font-size: 0.9rem;
-  }
-  .note-date {
-    color: var(--ink-3);
-    font-size: 0.72rem;
+  .contact-links .btn {
+    width: 100%;
+    justify-content: space-between;
   }
   @media (max-width: 900px) {
-    .lab-grid {
+    .contact-in {
       grid-template-columns: 1fr;
-    }
-    .notes {
-      grid-template-columns: 1fr;
-    }
-    .now-list a {
-      grid-template-columns: 1fr;
-    }
-    .now-m {
-      grid-column: 1;
-      grid-row: auto;
     }
   }
 </style>

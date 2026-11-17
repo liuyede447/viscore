@@ -1,68 +1,111 @@
 ---
 import { NAV, SITE } from '@/config/site'
+import { localize, stripLang, useI18n } from '@/i18n'
 import Mark from './Mark.astro'
 
-const path = Astro.url.pathname
-const isActive = (href: string) => path === href || path.startsWith(href + '/')
+const { lang, t, href } = useI18n(Astro)
+const path = stripLang(Astro.url.pathname)
+const isActive = (h: string) => (h === '/' ? path === '/' : path === h || path.startsWith(h + '/'))
+// 语言切换：同一页面的另一种语言。查询串和锚点由下面的脚本在点击时补上
+const here = path + (Astro.url.pathname.endsWith('/') && path !== '/' ? '' : '')
+const LANG_LINKS = [
+  { l: 'zh', text: 'CN', label: t.nav.toZh, href: localize(here, 'zh') },
+  { l: 'en', text: 'EN', label: t.nav.toEn, href: localize(here, 'en') },
+] as const
 ---
 
 <header class="hdr">
   <div class="wrap hdr-in">
-    <a class="brand" href="/" aria-label={`${SITE.name} 首页`}>
+    <a class="brand" href={href('/')} aria-label={`${SITE.name} ${t.nav.brand}`}>
       <Mark size={22} />
       <span class="brand-name">{SITE.name}</span>
     </a>
 
-    <nav aria-label="主导航" class="nav-desk">
+    <nav aria-label={t.nav.main} class="nav-desk">
       <ul>
         {
           NAV.map((n) => (
             <li>
-              <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>
-                {n.label}<span class="desk-en" lang="en">{n.en}</span>
-              </a>
+              <a href={href(n.href)} aria-current={isActive(n.href) ? 'page' : undefined}>{t.nav[n.key]}</a>
             </li>
           ))
         }
       </ul>
     </nav>
 
-    <details class="nav-mob">
-      <summary aria-label="打开菜单"><span></span><span></span></summary>
-      <nav aria-label="移动端导航">
-        <ul>
-          {
-            NAV.map((n, i) => (
-              <li>
-                <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>
-                  <span class="mono">0{i + 1}</span>
-                  {n.label}
-                  <span class="mono en">{n.en}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
-    </details>
+    <div class="hdr-end">
+      <div class="lang" role="group" aria-label={t.nav.lang}>
+        {
+          LANG_LINKS.map((x) => (
+            <a href={x.href} hreflang={x.l === 'zh' ? 'zh-CN' : 'en'} lang={x.l === 'zh' ? 'zh-CN' : 'en'} data-lang={x.l} aria-label={x.label} aria-current={x.l === lang ? 'true' : undefined}>
+              {x.text}
+            </a>
+          ))
+        }
+      </div>
+
+      <details class="nav-mob">
+        <summary aria-label={t.nav.menu}><span></span><span></span></summary>
+        <nav aria-label={t.nav.mobile}>
+          <ul>
+            {
+              NAV.map((n, i) => (
+                <li>
+                  <a href={href(n.href)} aria-current={isActive(n.href) ? 'page' : undefined}>
+                    <span class="mono">0{i + 1}</span>
+                    {t.nav[n.key]}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </details>
+    </div>
   </div>
 </header>
 
+<script>
+  // 切换语言：记住选择，并把当前的查询串和锚点带到另一种语言的同一页
+  document.querySelectorAll<HTMLAnchorElement>('.lang a').forEach((a) =>
+    a.addEventListener('click', () => {
+      try {
+        localStorage.setItem('lang', a.dataset.lang ?? 'zh')
+      } catch {
+        /* 存不了也照常切换 */
+      }
+      const u = new URL(a.href)
+      u.search = location.search
+      u.hash = location.hash
+      a.href = u.href
+    }),
+  )
+</script>
+
 <style>
+  /* 悬浮胶囊导航：不占满整行，不切画面 */
   .hdr {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    backdrop-filter: blur(12px) saturate(1.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    border-bottom: 1px solid var(--line);
+    padding-top: 14px;
+    pointer-events: none;
   }
   .hdr-in {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 60px;
+    height: 56px;
+    max-width: calc(var(--max) - 2 * var(--gutter));
+    width: calc(100% - 2 * var(--gutter));
+    padding-inline: 20px 8px;
+    pointer-events: auto;
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
   }
   .brand {
     display: inline-flex;
@@ -73,13 +116,13 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/')
   }
   .brand-name {
     font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: 0.22em;
+    font-weight: 700;
+    letter-spacing: 0.2em;
     font-size: 0.86rem;
   }
   .nav-desk ul {
     display: flex;
-    gap: 4px;
+    gap: 2px;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -88,25 +131,53 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/')
     display: flex;
     align-items: baseline;
     gap: 6px;
-    padding: 6px 12px;
-    font-size: 0.92rem;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+    font-weight: 500;
     color: var(--ink-2);
     text-decoration: none;
-    border-radius: 3px;
+    border-radius: 999px;
+    transition: color 0.2s, background 0.2s;
   }
-  .desk-en {
+  .hdr-end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* CN / EN 切换 */
+  .lang {
+    display: flex;
+    padding: 3px;
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+  }
+  .lang a {
+    min-width: 36px;
+    padding: 6px 9px;
     font-family: var(--font-mono);
-    color: var(--ink-2);
-    font-size: 0.68rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--ink-3);
+    text-decoration: none;
+    border-radius: 999px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .lang a:hover {
+    color: var(--ink);
+  }
+  .lang a[aria-current] {
+    color: #0a0d14;
+    background: var(--ink);
   }
   .nav-desk a:hover {
     color: var(--ink);
-    background: var(--surface);
+    background: rgb(255 255 255 / 0.08);
   }
   .nav-desk a[aria-current='page'] {
-    color: var(--ink);
-    box-shadow: inset 0 -1px 0 var(--accent);
-    border-radius: 0;
+    color: #0a0d14;
+    background: var(--ink);
   }
   .nav-mob {
     display: none;
@@ -126,13 +197,15 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/')
       place-content: center;
       gap: 6px;
       cursor: pointer;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 0.08);
     }
     .nav-mob summary::-webkit-details-marker {
       display: none;
     }
     .nav-mob summary span {
       display: block;
-      width: 20px;
+      width: 18px;
       height: 1.5px;
       background: var(--ink);
       transition: transform 0.25s var(--ease);
@@ -145,10 +218,14 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/')
     }
     .nav-mob nav {
       position: fixed;
-      inset: 60px 0 auto 0;
-      background: var(--bg);
-      border-bottom: 1px solid var(--line);
-      padding: 8px var(--gutter) 20px;
+      inset: 80px var(--gutter) auto var(--gutter);
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-line);
+      border-radius: 22px;
+      padding: 8px 20px 12px;
+      box-shadow: 0 24px 60px rgb(0 0 0 / 0.65);
     }
     .nav-mob ul {
       list-style: none;
@@ -160,18 +237,20 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/')
       align-items: baseline;
       gap: 14px;
       padding: 14px 0;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
+      font-weight: 600;
       text-decoration: none;
       border-bottom: 1px solid var(--line);
+    }
+    .nav-mob li:last-child a {
+      border-bottom: 0;
     }
     .nav-mob a[aria-current='page'] {
       color: var(--accent);
     }
     .nav-mob .mono {
       color: var(--ink-3);
-    }
-    .nav-mob .en {
-      margin-left: auto;
+      font-weight: 400;
     }
   }
 </style>

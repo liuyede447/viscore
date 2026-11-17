@@ -1,0 +1,7 @@
+---
+import Page, { getStaticPaths as zhPaths } from '../../works/[slug].astro'
+
+export const getStaticPaths = zhPaths
+---
+
+<Page {...Astro.props} />

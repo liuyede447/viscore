@@ -1,87 +1,77 @@
 ---
 /**
  * 弧波画廊：项目卡贴在一个看不见的鼓面内壁上，两侧边缘朝观众弯过来，滚动带动鼓面旋转。
- * 卡片是真实 DOM（可选中、可被搜索和读屏器读取）；退化时是普通竖排列表。
+ * 卡片只放一句话简介和主成果，不放职责列表；卡片是真实 DOM，退化时是普通网格。
  * 交互逻辑在 src/scripts/arc.ts。
  */
 import Status from './Status.astro'
-import { DOMAIN_LABEL } from '@/config/site'
-import type { Work } from '@/lib/content'
+import Cover from './Cover.astro'
+import { WORK_CATEGORY } from '@/content.config'
+import { useI18n } from '@/i18n'
+import { view, type Work } from '@/lib/content'
 
 type Props = { works: Work[]; total: number }
 const { works, total } = Astro.props
+const { lang, t, href } = useI18n(Astro)
 const pad = (n: number) => String(n).padStart(2, '0')
 ---
 
 <section class="arc" id="projects" data-mode="flat" aria-labelledby="arc-h">
   <div class="arc-sticky">
     <header class="arc-head wrap">
-      <p class="label"><b>WORKS</b> · 项目 · 共 {total} 个</p>
-      <h2 id="arc-h"><span class="arc-latin" lang="en">Selected Works</span> 代表项目</h2>
+      <h2 id="arc-h">{t.arc.title}</h2>
+      <a class="more" href={href('/works')}>{t.arc.more(total)}</a>
     </header>
 
     <div class="arc-stage">
       <ol class="arc-drum">
         <li class="ap ap-intro">
           <div class="ap-inner">
-            <p class="ap-idx mono">00 · INTRO</p>
-            <h3 class="ap-title">我做什么</h3>
-            <p class="ap-en" lang="en">What I build</p>
-            <p class="ap-sum">
-              通信工程本科在读。把视觉模型部署到 Jetson 和 K230，在 Ubuntu 上联调 ROS 无人车，用 ArkTS + ESP32 做加密的物联网控制，也做大模型微调和测试时适应的实验，再用 AI 编程工具写每天在用的桌面软件。
-            </p>
+            <p class="ap-idx mono">{t.arc.introIdx}</p>
+            <h3 class="ap-title">{t.arc.introTitle}</h3>
+            <p class="ap-sum">{t.arc.introSum}</p>
             <ul class="ap-domains">
-              {Object.values(DOMAIN_LABEL).map((d) => <li>{d.zh}<span lang="en">{d.en}</span></li>)}
+              {WORK_CATEGORY.map((c) => <li>{t.category[c]}</li>)}
             </ul>
-            <p class="ap-go mono">向下滚动，转动鼓面 →</p>
+            <p class="ap-go mono">{t.arc.introGo}</p>
           </div>
         </li>
         {
           works.map((w, i) => {
-            const d = w.data
+            const v = view(w, lang)
+            const m = v.metrics[0]
             return (
               <li class="ap">
-                <a class="ap-inner" href={`/works/${w.id}`}>
+                <a class="ap-inner" href={href(`/works/${w.id}`)}>
+                  <span class="ap-cover"><Cover work={w} /></span>
                   <p class="ap-meta">
                     <span class="ap-idx mono">{pad(i + 1)}</span>
-                    <span class="ap-dom">{d.domains.map((k) => DOMAIN_LABEL[k].zh).join(' / ')}</span>
-                    <Status status={d.status} />
+                    <span class="ap-dom">{t.category[v.category]}</span>
+                    <Status status={v.status} />
                   </p>
-                  <h3 class="ap-title">{d.title}</h3>
-                  {d.titleEn && <p class="ap-en" lang="en">{d.titleEn}</p>}
-                  <p class="ap-role mono">
-                    {d.role} · {d.period}
-                    {d.award && <b> · {d.award}</b>}
-                  </p>
-                  <p class="ap-sum">{d.summary}</p>
-                  <dl class="ap-rows">
-                    <div>
-                      <dt>我的工作</dt>
-                      <dd>
-                        <ul>
-                          {d.contributions.slice(0, 2).map((c, j) => <li class={j > 0 ? 'ap-more' : ''}>{c}</li>)}
-                        </ul>
-                      </dd>
-                    </div>
-                    <div class="ap-out">
-                      <dt>结果</dt>
-                      <dd>{d.outcome[0]}</dd>
-                    </div>
-                  </dl>
-                  <ul class="ap-stack">{d.stack.slice(0, 5).map((s) => <li>{s}</li>)}</ul>
-                  <span class="ap-go mono">完整复盘 →</span>
+                  <div class="ap-body">
+                    {m && (
+                      <p class="ap-metric">
+                        <b>{m.value}</b>
+                        <span>{m.label}</span>
+                      </p>
+                    )}
+                    <h3 class="ap-title">{v.title}</h3>
+                    <p class="ap-sum">{v.summary}</p>
+                    <p class="ap-out">{v.outcome[0]}</p>
+                    <span class="ap-go mono">{t.arc.cardGo}</span>
+                  </div>
                 </a>
               </li>
             )
           })
         }
         <li class="ap ap-end">
-          <a class="ap-inner" href="/works">
+          <a class="ap-inner" href={href('/works')}>
             <p class="ap-idx mono">{pad(total)}</p>
-            <h3 class="ap-title">全部项目</h3>
-            <p class="ap-en" lang="en">All {total} projects, filterable by field</p>
-            <p class="ap-sum">视觉、嵌入式、物联网、ROS · Linux、深度学习、AI 开发、数学建模，按方向筛选。</p>
-            <span class="ap-go mono">打开作品页 →</span>
+            <h3 class="ap-title">{t.arc.endTitle}</h3>
+            <p class="ap-sum">{t.arc.endSum}</p>
+            <span class="ap-go mono">{t.arc.endGo}</span>
           </a>
         </li>
       </ol>
@@ -90,7 +80,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
     <footer class="arc-foot wrap" aria-hidden="true">
       <span class="arc-count mono">00 / {pad(works.length + 1)}</span>
       <span class="arc-bar"><i></i></span>
-      <span class="arc-hint mono">滚动转动 · 点卡片查看</span>
+      <span class="arc-hint mono">{t.arc.hint}</span>
     </footer>
   </div>
 </section>
@@ -105,29 +95,32 @@ const pad = (n: number) => String(n).padStart(2, '0')
   }
   .arc-sticky {
     display: grid;
-    gap: 20px;
+    gap: 24px;
     padding-block: 72px 40px;
   }
   .arc[data-mode='arc'] .arc-sticky {
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100svh;
     grid-template-rows: auto 1fr auto;
-    gap: 8px;
-    padding-block: 76px 22px;
+    gap: 6px;
+    padding-block: 92px 22px;
+    /* 给场景压一层深色，卡片和读数在上面更清楚 */
+    background: linear-gradient(to bottom, rgb(6 11 20 / 0.78), rgb(6 11 20 / 0.5) 34%, rgb(6 11 20 / 0.5) 62%, rgb(6 11 20 / 0.9));
+  }
+  .arc-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
   }
   .arc-head h2 {
-    font-size: var(--step-2);
+    font-size: var(--step-3);
   }
-  .arc-latin {
-    font-family: 'Cormorant Upright', serif;
-    font-weight: 600;
-    font-size: 1.25em;
-    letter-spacing: 0.01em;
-    margin-right: 0.3em;
-  }
-  .arc-head .label {
-    margin-bottom: 6px;
+  .arc-head .h-en {
+    margin-bottom: 0.6em;
   }
 
   /* ---- 鼓面 ---- */
@@ -140,6 +133,9 @@ const pad = (n: number) => String(n).padStart(2, '0')
     overflow: hidden;
     perspective: var(--arc-persp, 1000px);
     perspective-origin: 50% 50%;
+    /* 两侧边缘渐隐，像图片从暗处转出来 */
+    -webkit-mask: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+    mask: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
   }
   .arc-drum {
     list-style: none;
@@ -147,8 +143,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
     padding: 0 var(--gutter);
     max-width: var(--max);
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
   }
   .arc[data-mode='arc'] .arc-drum {
     position: absolute;
@@ -163,6 +159,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
   }
   .ap {
     display: grid;
+    min-height: 440px;
   }
   .arc[data-mode='arc'] .ap {
     position: absolute;
@@ -170,6 +167,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
     top: calc(var(--arc-h) / -2);
     width: var(--arc-w);
     height: var(--arc-h);
+    min-height: 0;
     backface-visibility: hidden;
     transform-origin: 50% 50%;
   }
@@ -177,145 +175,162 @@ const pad = (n: number) => String(n).padStart(2, '0')
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
     height: 100%;
-    padding: 22px 22px 18px;
-    color: inherit;
+    padding: 18px 20px 20px;
+    color: var(--ink);
     text-decoration: none;
-    /* 3D 上下文里不用 backdrop-filter，改用接近不透明的底色 */
-    background: color-mix(in srgb, var(--bg-raise) 94%, transparent);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
+    background: var(--bg-raise);
+    border-radius: 18px;
     overflow: hidden;
-    transition: border-color 0.3s, box-shadow 0.3s;
+    isolation: isolate;
+    transition: box-shadow 0.4s;
+  }
+  /* 描边画在最上层，不被封面盖住 */
+  .ap-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: inherit;
+    pointer-events: none;
+    transition: border-color 0.3s;
   }
   .arc[data-mode='arc'] .ap.is-front .ap-inner {
-    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+    box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.9), 0 0 60px -18px rgb(255 190 130 / 0.45);
   }
-  a.ap-inner:hover,
-  a.ap-inner:focus-visible {
-    border-color: var(--accent);
+  .arc[data-mode='arc'] .ap.is-front .ap-inner::after,
+  a.ap-inner:hover::after,
+  a.ap-inner:focus-visible::after {
+    border-color: color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+  a.ap-inner:hover {
+    color: var(--ink);
+  }
+  /* 封面铺满；外层负责裁剪，放大不会撑出卡片 */
+  .ap-cover {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+  }
+  .ap-cover :global(.cover) {
+    transition: transform 0.9s var(--ease);
+  }
+  /* 照片封面只占卡片上半部分，下半留给文字 */
+  .ap-cover :global(.cover-photo) {
+    height: 56%;
+    object-position: center;
+  }
+  a.ap-inner:hover .ap-cover :global(.cover) {
+    transform: scale(1.06);
+  }
+  a.ap-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(5 7 12 / 0.96) 6%, rgb(5 7 12 / 0.74) 34%, rgb(5 7 12 / 0.06) 66%, rgb(5 7 12 / 0.42));
+  }
+  .ap-end a.ap-inner::before {
+    display: none;
   }
   .ap-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 6px;
     align-items: center;
     font-size: 0.72rem;
+  }
+  .ap-meta > :global(*) {
+    padding: 4px 10px;
+    color: var(--ink);
+    background: rgb(5 7 12 / 0.55);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 999px;
   }
   .ap-idx {
     color: var(--accent);
     font-size: 0.74rem;
     letter-spacing: 0.06em;
   }
-  .ap-dom {
-    color: var(--ink-3);
+  .ap-meta .ap-idx {
+    color: #1a0f06;
+    background: var(--accent);
+    border-color: var(--accent);
   }
-  .ap-title {
-    font-size: 1.28rem;
-    line-height: 1.3;
-  }
-  a.ap-inner:hover .ap-title {
-    color: var(--accent);
-  }
-  .ap-en {
-    margin-top: -6px;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--ink-3);
-  }
-  .ap-role {
-    font-size: 0.72rem;
-    color: var(--ink-2);
-  }
-  .ap-role b {
-    color: var(--warm);
-    font-weight: 500;
-  }
-  .ap-sum {
-    font-size: 0.92rem;
-    line-height: 1.65;
-    color: var(--ink);
-  }
-  .ap-rows {
-    margin: 0;
+  .ap-body {
+    margin-top: auto;
     display: grid;
-    gap: 8px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--line-strong);
+    gap: 9px;
   }
-  .ap-rows div {
-    display: grid;
-    grid-template-columns: 58px 1fr;
-    gap: 10px;
-  }
-  .ap-rows dt {
-    font-size: 0.74rem;
-    color: var(--ink-3);
-    font-weight: 600;
-  }
-  .ap-rows dd {
-    margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-  .ap-rows ul {
-    margin: 0;
-    padding-left: 14px;
-  }
-  .ap-out dd {
-    color: var(--ink);
-  }
-  .ap.tight .ap-more {
-    display: none;
-  }
-  .ap.tighter .ap-en,
-  .ap.tighter .ap-domains span {
-    display: none;
-  }
-  .ap.tighter .ap-sum {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-  }
-  .ap.tighter .ap-inner {
-    gap: 8px;
-  }
-  .ap.tighter .ap-domains {
-    gap: 3px;
-  }
-  .ap.tighter .ap-domains li {
-    padding-bottom: 3px;
-  }
-  .ap-stack {
-    list-style: none;
-    margin: auto 0 0;
-    padding: 0;
+  .ap-metric {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    align-items: baseline;
+    gap: 4px 10px;
+    font-size: 0.78rem;
+    color: rgb(244 241 234 / 0.8);
   }
-  .ap-stack li {
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    padding: 2px 7px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    color: var(--ink-2);
+  .ap-metric b {
+    font-family: var(--font-sans);
+    font-size: clamp(1.7rem, 1.2rem + 1.3vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+  }
+  .ap-title {
+    font-size: 1.36rem;
+    line-height: 1.28;
+  }
+  .ap-sum {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: rgb(244 241 234 / 0.82);
+  }
+  a.ap-inner .ap-body .ap-sum {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .ap.tight a.ap-inner .ap-body .ap-sum {
+    display: none;
+  }
+  /* 主成果：一条，最多两行 */
+  .ap-out {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    padding-left: 10px;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #fff;
+    border-left: 2px solid var(--accent);
+  }
+  .ap.tight .ap-out {
+    -webkit-line-clamp: 1;
   }
   .ap-go {
     font-size: 0.72rem;
     color: var(--accent);
   }
-  .ap-intro .ap-inner {
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--bg-raise)), var(--bg-raise));
+
+  /* 首尾两张没有封面的卡 */
+  .ap-intro .ap-inner,
+  .ap-end .ap-inner {
+    gap: 12px;
+    padding: 24px;
+    background:
+      radial-gradient(90% 60% at 0% 0%, rgb(255 190 130 / 0.26), transparent 70%),
+      radial-gradient(70% 50% at 100% 100%, rgb(125 211 252 / 0.14), transparent 70%),
+      var(--bg-raise);
   }
   .ap-intro .ap-title,
   .ap-end .ap-title {
-    font-size: 1.6rem;
+    font-size: 1.9rem;
   }
   .ap-domains {
     list-style: none;
@@ -328,7 +343,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
     display: flex;
     justify-content: space-between;
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid rgb(244 241 234 / 0.12);
     font-size: 0.86rem;
   }
   .ap-domains span {
@@ -336,13 +351,32 @@ const pad = (n: number) => String(n).padStart(2, '0')
     font-size: 0.68rem;
     color: var(--ink-3);
   }
+  .ap-intro.tight .ap-domains {
+    gap: 3px;
+  }
+  .ap-intro.tight .ap-domains li {
+    padding-bottom: 3px;
+    font-size: 0.8rem;
+  }
+  .ap-intro.tight .ap-domains span {
+    display: none;
+  }
+  .ap-intro.tighter .ap-sum {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
   .ap-intro .ap-go,
   .ap-end .ap-go {
     margin-top: auto;
   }
   .ap-end .ap-idx {
-    font-size: 3rem;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 5rem;
     line-height: 1;
+    letter-spacing: -0.04em;
   }
 
   /* ---- 底部进度 ---- */
@@ -356,20 +390,27 @@ const pad = (n: number) => String(n).padStart(2, '0')
   }
   .arc-bar {
     flex: 1;
-    height: 1px;
-    background: var(--line-strong);
+    height: 2px;
+    background: rgb(244 241 234 / 0.14);
+    border-radius: 2px;
     overflow: hidden;
   }
   .arc-bar i {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: linear-gradient(90deg, var(--accent), var(--sky));
     transform: scaleX(0);
     transform-origin: left;
   }
   .arc-count,
   .arc-hint {
     font-size: 0.72rem;
-    color: var(--ink-3);
+    color: var(--ink-2);
+  }
+  @media (max-width: 720px) {
+    .arc-head .more,
+    .arc-hint {
+      display: none;
+    }
   }
 </style>

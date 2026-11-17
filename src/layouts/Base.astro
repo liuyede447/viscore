@@ -5,6 +5,8 @@ import Header from '@/components/Header.astro'
 import Footer from '@/components/Footer.astro'
 import ScrollTrace from '@/components/ScrollTrace.astro'
 import { SITE } from '@/config/site'
+import { HTML_LANG, LANGS, localize, stripLang, useI18n } from '@/i18n'
+import { getWorks } from '@/lib/content'
 
 type Props = {
   title?: string
@@ -12,25 +14,31 @@ type Props = {
   image?: string
   type?: 'website' | 'article'
   noindex?: boolean
+  /** 顶部的"返回首页"。默认只在一级页面显示 */
+  backHome?: boolean
 }
 
-const { title, description = SITE.description, image = '/og.png', type = 'website', noindex = false } = Astro.props
-const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.owner} · ${SITE.name}`
-const canonical = new URL(Astro.url.pathname, Astro.site)
-const ogImage = new URL(image, Astro.site)
+const { lang, t, href } = useI18n(Astro)
+const bare = stripLang(Astro.url.pathname)
+const { title, description = t.site.description, image = '/og.png', type = 'website', noindex = false, backHome = /^\/(?!404)[^/]+\/?$/.test(bare) } = Astro.props
+const fullTitle = title ? `${title} · ${SITE.name}` : `${t.site.owner} · ${SITE.name}`
+const abs = (p: string) => new URL(p, Astro.site)
+const canonical = abs(Astro.url.pathname)
+const ogImage = abs(image)
 const personLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
-  name: SITE.owner,
-  alternateName: SITE.ownerEn,
+  name: lang === 'en' ? SITE.ownerEn : SITE.owner,
+  alternateName: lang === 'en' ? SITE.owner : SITE.ownerEn,
   url: SITE.url,
-  affiliation: { '@type': 'CollegeOrUniversity', name: '四川师范大学' },
+  affiliation: { '@type': 'CollegeOrUniversity', name: t.site.school },
   sameAs: SITE.links.map((l) => l.href),
 }
+const workIds = (await getWorks()).map((w) => w.id)
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={HTML_LANG[lang]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -38,27 +46,109 @@ const personLd = {
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
+    {!noindex && LANGS.map((l) => <link rel="alternate" hreflang={HTML_LANG[l]} href={abs(localize(bare, l))} />)}
+    {!noindex && <link rel="alternate" hreflang="x-default" href={abs(bare)} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#0a0e16" />
+    <meta name="theme-color" content="#060b14" />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
+    {/*
+      语言与旧链接，都要在首次绘制前处理：
+      1. 访问根路径时，如果上次选的是英文，就去 /en/。不看浏览器语言。
+      2. 旧的 #work=<slug> 浮层链接改跳对应的详情页；slug 不认识就去作品列表。
+    */}
+    <script is:inline define:vars={{ workIds }}>
+      ;(() => {
+        const en = /^\/en(\/|$)/.test(location.pathname)
+        const m = location.hash.match(/^#work=([\w-]+)$/)
+        if (m) return location.replace((en ? '/en' : '') + (workIds.includes(m[1]) ? '/works/' + m[1] : '/works'))
+        if (location.pathname !== '/') return
+        try {
+          if (localStorage.getItem('lang') === 'en') location.replace('/en/' + location.search + location.hash)
+        } catch {
+          /* 读不到存储就保持中文 */
+        }
+      })()
+    </script>
+    {/* 首次绘制之前就标记，避免带入场动画的内容先出现再隐藏 */}
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) document.documentElement.classList.add('js-reveal')
+    </script>
     <slot name="head" />
   </head>
   <body>
-    <a class="skip" href="#main">跳到正文</a>
+    <a class="skip" href="#main">{t.nav.skip}</a>
     <ScrollTrace />
     <Header />
     <main id="main">
+      {/* 一级页面顶部给一个回首页的入口，不用再去点左上角的站名 */}
+      {backHome && (
+        <div class="wrap back-home-row">
+          <a class="back-home" href={href('/')}><span aria-hidden="true">←</span>{t.nav.backHome}</a>
+        </div>
+      )}
       <slot />
     </main>
     <Footer />
+    <script>
+      // 滚动入场 + 数字计数。减少动态效果时不启用，内容保持静态可见。
+      if (document.documentElement.classList.contains('js-reveal')) {
+        const count = (el: HTMLElement) => {
+          const m = (el.dataset.count ?? '').match(/^(\D*)([\d.]+)(.*)$/)
+          if (!m) return
+          const [, pre, num, post] = m
+          const end = parseFloat(num)
+          const dec = (num.split('.')[1] ?? '').length
+          const t0 = performance.now()
+          const tick = (t: number) => {
+            const k = Math.min(1, (t - t0) / 1400)
+            el.textContent = pre + (end * (1 - Math.pow(1 - k, 4))).toFixed(dec) + post
+            if (k < 1) requestAnimationFrame(tick)
+          }
+          requestAnimationFrame(tick)
+        }
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue
+              const el = e.target as HTMLElement
+              el.classList.add('in')
+              if (el.dataset.count) count(el)
+              io.unobserve(el)
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        )
+        document.querySelectorAll('[data-reveal], [data-count]').forEach((el) => io.observe(el))
+      }
+      // 光标聚光：只在有鼠标的设备上、且没有要求减少动态时启用。每帧最多写一次坐标
+      if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('has-glow')
+        let raf = 0
+        addEventListener(
+          'pointermove',
+          (e) => {
+            if (raf) return
+            raf = requestAnimationFrame(() => {
+              raf = 0
+              const el = (e.target as Element | null)?.closest<HTMLElement>('.card, .tl-card, .rs-side')
+              if (!el) return
+              const r = el.getBoundingClientRect()
+              el.style.setProperty('--mx', `${e.clientX - r.left}px`)
+              el.style.setProperty('--my', `${e.clientY - r.top}px`)
+            })
+          },
+          { passive: true },
+        )
+      }
+    </script>
   </body>
 </html>
 
@@ -66,9 +156,40 @@ const personLd = {
   @view-transition {
     navigation: auto;
   }
-  ::view-transition-old(root),
+  /* 换页：旧页面快速淡出，新页面稍慢地上浮淡入；导航栏单独成组，换页时原地不动 */
+  .hdr-in {
+    view-transition-name: site-header;
+  }
+  ::view-transition-old(root) {
+    animation: vt-out 160ms cubic-bezier(0.3, 0, 1, 1) both;
+  }
   ::view-transition-new(root) {
-    animation-duration: 0.28s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation: vt-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-group(site-header) {
+    animation-duration: 0s;
+  }
+  ::view-transition-old(site-header) {
+    display: none;
+  }
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+  @keyframes vt-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
   }
 </style>

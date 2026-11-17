@@ -11,7 +11,16 @@ export default defineConfig({
   site: 'https://viscore.top',
   output: 'static',
   trailingSlash: 'ignore',
-  integrations: [react(), mdx(), sitemap({ filter: (page) => !page.includes('/dev/') })],
+  // 中文是默认语言、路径不带前缀；英文页面在 /en 下（src/pages/en/）
+  i18n: { defaultLocale: 'zh', locales: ['zh', 'en'], routing: { prefixDefaultLocale: false } },
+  integrations: [
+    react(),
+    mdx(),
+    sitemap({
+      filter: (page) => !page.includes('/dev/') && !/\/404\/?$/.test(page),
+      i18n: { defaultLocale: 'zh', locales: { zh: 'zh-CN', en: 'en' } },
+    }),
+  ],
   markdown: {
     processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] }),
     shikiConfig: { theme: 'github-dark-dimmed', wrap: false },
