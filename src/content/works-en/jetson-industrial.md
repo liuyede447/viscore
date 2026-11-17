@@ -12,7 +12,7 @@ A model that runs in Python is still a long way from an on-device vision system 
 
 ## My work
 
-- **Device environment**: flashed JetPack 6.2 and configured CUDA and the Docker GPU runtime, building the development and deployment environment from scratch.
+- **Device environment**: flashed JetPack 6.2.2 and configured CUDA and the Docker GPU runtime, building the development and deployment environment from scratch.
 - **Capture module**: wrote C++ capture on the Hikrobot MVS SDK, converting frames straight into OpenCV `Mat`. An industrial camera cannot be opened with `cv2.VideoCapture`; the vendor SDK is the only route.
 - **Model deployment**: exported YOLOv8-face to ONNX and built the FP16 engine with `trtexec` on the target board. Engines are tied to the device, so they have to be built there.
 - **Pre- and post-processing**: implemented letterbox (proportional resize, then grey padding); after inference, subtract the padding first and divide by the scale second to restore boxes to the original frame, then clamp to the image bounds.
@@ -37,7 +37,7 @@ A model that runs in Python is still a long way from an on-device vision system 
 
 ## Technical notes
 
-- Environment: JetPack 6.2, CUDA and the Docker GPU runtime; the FP16 engine is built with `trtexec` on the target board.
+- Environment: JetPack 6.2.2, CUDA and the Docker GPU runtime; the FP16 engine is built with `trtexec` on the target board.
 - Sizes: 640×640 model input, 1440×1080 camera frame.
 - Output tensor: `[1, 5, 8400]`, laid out by channel; the confidence of candidate i is at `output[4 * N + i]`.
 - Container: torchvision must be pinned to the version matching JetPack, otherwise the CUDA NMS operator is missing.

@@ -32,6 +32,10 @@ const { t, href, pick } = useI18n(Astro)
               <p class="q">{pick(r.question)}</p>
             </section>
             <section>
+              <h3 class="label">{t.research.context}</h3>
+              <p class="ctx">{pick(r.context)}</p>
+            </section>
+            <section>
               <h3 class="label">{t.research.approach}</h3>
               <ul>{r.approach.map((a) => <li>{pick(a)}</li>)}</ul>
             </section>
@@ -39,6 +43,12 @@ const { t, href, pick } = useI18n(Astro)
               <h3 class="label">{t.research.findings}</h3>
               <ul class="find">{r.findings.map((a) => <li>{pick(a)}</li>)}</ul>
             </section>
+            {r.negatives && r.negatives.length > 0 && (
+              <section>
+                <h3 class="label">{t.research.negatives}</h3>
+                <ul>{r.negatives.map((a) => <li>{pick(a)}</li>)}</ul>
+              </section>
+            )}
             <section>
               <h3 class="label">{t.research.limits}</h3>
               <ul>{r.limits.map((a) => <li>{pick(a)}</li>)}</ul>
@@ -98,6 +108,11 @@ const { t, href, pick } = useI18n(Astro)
     font-size: var(--step-1);
     color: var(--ink);
     line-height: 1.6;
+  }
+  .ctx {
+    margin: 0;
+    color: var(--ink-2);
+    line-height: 1.7;
   }
   ul {
     margin: 0;

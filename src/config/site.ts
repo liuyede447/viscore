@@ -11,7 +11,7 @@ export const SITE = {
     { label: { zh: '邮箱', en: 'Email' }, href: 'mailto:liuyede0718@gmail.com' },
   ] as { label: Bi; href: string }[],
   resume: '/resume',
-  portrait: '/images/liu-yede.webp',
+  portrait: '/images/liu-yede-suit.webp',
 }
 
 /** 导航文字在字典 nav.<key> 里 */

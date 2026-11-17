@@ -27,7 +27,7 @@ role: App 端与安全通信设计
 roleEn: App side and secure-communication design
 team: 团队项目
 teamEn: Team project
-stack: [ArkTS, ArkUI, DevEco Studio, WebSocket, MQTT 3.1.1, EMQX, TLS, AES-GCM, HUKS, ESP32]
+stack: [ArkTS, ArkUI, DevEco Studio, WebSocket, MQTT 3.1.1, EMQX, TLS, ECDH, SM4 / SM3, HUKS, ESP32]
 order: 10
 verified: true
 metrics:
@@ -58,7 +58,7 @@ links: []
 
 - **App 界面**：用 ArkTS / ArkUI 完成 6 个核心页面与交互。
 - **MQTT 客户端**：在 OpenHarmony 原生 WebSocket 上按 MQTT 3.1.1 实现轻量客户端（CONNECT / PUBLISH / SUBSCRIBE），用 Docker 部署的 EMQX 作为消息中介。
-- **安全方案**：设计两层加密，TLS 1.3 防链路窃听，AES-256-GCM 的认证标签发现指令篡改；密钥交给 HUKS 保管，不以明文出现在代码里。
+- **安全方案**：链路用 TLS 1.3。指令层先用 ECDH（P-256）协商会话密钥，再用 HKDF-SM3 派生加密和校验两把密钥；指令用 SM4-CBC 加密，HMAC-SM3 防篡改，先加密后算 MAC，MAC 同时覆盖随机数，用来防重放。App 端密钥交给 HUKS 保管，不以明文出现在代码里。
 
 ## 难点与解决
 
@@ -67,8 +67,8 @@ links: []
 ## 结果
 
 - App 页面、交互和 MQTT 客户端完成，整体约 70%。
-- 后端实时推送、ESP32 固件里的 TLS 与 GCM 解密未完成，项目暂停。
+- 后端网关和国密指令通道写了进程内的端到端自测脚本；ESP32 固件解密和 App 联调没有完成，项目暂停。
 
 ## 复盘
 
-- 设备端联调没完成，安全方案没有经过端到端验证。源码目前没找到，展示依据是当时的开发记录。
+- 设备端联调没完成，国密通道只在网关进程内自测过，没有在真机上端到端验证。展示依据是后端网关源码和当时的开发记录，App 端源码不在这份归档里。

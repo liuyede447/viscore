@@ -10,7 +10,7 @@ In top-down UAV footage a large share of targets are smaller than 32×32 pixels,
 
 ## My work
 
-- **Method**: designed a localisation-loss weighting that is swapped in at run time during training. The network topology at inference is untouched, so on-device deployment needs no re-adaptation and latency does not change.
+- **Method**: designed a localisation-loss weighting that is swapped in at run time during training: w = min(exp(1 − CIoU), λ), so worse boxes get larger weights up to the cap λ, with no gradient through the weight. The network topology at inference is untouched (2.6110 M parameters and 6.5 GFLOPs, the same as YOLO26n), so on-device deployment needs no re-adaptation and latency does not change.
 - **Evaluation**: wrote the metric script for objects under 32 px; ran a grid calibration over confidence threshold × NMS IoU; added a UAVDT transfer experiment and a YOLO11n comparison, and wrote the cases with no gain into the results as they were.
 - **On-device benchmark**: measured mean latency, P95, power and efficiency on an Orin Nano Super in 15 W, 25 W and MAXN modes, taking whole-board input power as the power figure.
 - **Time breakdown**: split the 22 ms end-to-end time into preprocessing, inference, NMS and wrapper overhead.

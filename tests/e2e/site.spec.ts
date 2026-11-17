@@ -64,7 +64,8 @@ test('no private details, local paths or owner notes on any page', async ({ page
     await page.goto(path)
     const content = (await page.locator('body').textContent()) ?? ''
     expect(content, path).not.toMatch(/900\+|国家二等奖|\b1[3-9]\d{9}\b|[A-Z]:\\|192\.168\.\d+\.\d+|⚠/)
-    expect(content, path).not.toMatch(/112\.5|118\.4|拦截 ?8 次|v1–v14|十四轮|SM4|ESP32-S3|FreeRTOS|13\/13/)
+    // SM4 已从黑名单移除：2026-11-16 在 OpenHomeGuard 后端网关源码里核实了 SM4-CBC + HMAC-SM3
+    expect(content, path).not.toMatch(/112\.5|118\.4|拦截 ?8 次|v1–v14|十四轮|ESP32-S3|FreeRTOS|13\/13/)
     // 按改版要求删掉的数字
     expect(content, path).not.toMatch(/5,267|9,400|90 \/ 18 \/ 18|981 个|0\.6 \/ 0\.4/)
     await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)

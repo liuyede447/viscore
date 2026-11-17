@@ -16,7 +16,7 @@ Both legs run over TLS.
 
 - **App interface**: built the 6 core pages and their interactions in ArkTS / ArkUI.
 - **MQTT client**: implemented a lightweight MQTT 3.1.1 client (CONNECT / PUBLISH / SUBSCRIBE) on the native OpenHarmony WebSocket, with EMQX deployed in Docker as the broker.
-- **Security scheme**: designed two layers of encryption. TLS 1.3 protects the link against eavesdropping, and the AES-256-GCM authentication tag reveals a tampered command; keys are held by HUKS and never appear in the code in plain text.
+- **Security scheme**: TLS 1.3 protects the link. At the command layer, ECDH (P-256) agrees a session key and HKDF-SM3 derives separate encryption and MAC keys; commands are encrypted with SM4-CBC and protected against tampering with HMAC-SM3, encrypt-then-MAC, with the MAC also covering the nonce to block replays. On the app side, keys are held by HUKS and never appear in the code in plain text.
 
 ## Problems and fixes
 
@@ -25,8 +25,8 @@ Both legs run over TLS.
 ## Results
 
 - App pages, interactions and the MQTT client are complete; about 70% overall.
-- Real-time push from the backend and TLS plus GCM decryption in the ESP32 firmware are unfinished, and the project is paused.
+- The backend gateway and the SM4/SM3 command channel have an in-process end-to-end self-test script; decryption in the ESP32 firmware and integration with the app are unfinished, and the project is paused.
 
 ## Retrospective
 
-- Device-side integration was never finished, so the security scheme has not been verified end to end. The source code has not been located for now; this page is based on the development records from that time.
+- Device-side integration was never finished. The SM4/SM3 channel has only been self-tested inside the gateway process, not end to end on real hardware. This page is based on the backend gateway source and the development records from that time; the app source is not in that archive.

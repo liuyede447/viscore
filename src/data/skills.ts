@@ -28,7 +28,7 @@ export const CAPABILITIES: Capability[] = [
   },
   {
     domain: 'iot',
-    stack: ['ArkTS', 'HarmonyOS', 'MQTT 3.1.1', 'EMQX', 'TLS 1.3', 'AES-256-GCM', 'HUKS', 'ESP32 Arduino'],
+    stack: ['ArkTS', 'HarmonyOS', 'MQTT 3.1.1', 'EMQX', 'TLS 1.3', 'ECDH', 'SM4 / SM3', 'HUKS', 'ESP32 Arduino'],
     claim: '用 ArkTS 做智能家居设备页和交互原型，梳理从手机、EMQX 到 ESP32 的消息链路与密钥管理。项目推进到了 App 原型与交互，端到端加密联调尚未完成。',
     flow: ['App · ArkTS', 'Broker · MQTT', 'Device · ESP32'],
     cases: ['openhomeguard'],

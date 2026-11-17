@@ -25,8 +25,8 @@ tier: featured
 domains: [vision, ai]
 role: 独立完成
 roleEn: Sole developer
-stack: [Jetson Orin NX Super, JetPack 6.2, TensorRT 10, C++, OpenCV, 海康 MVS SDK, Docker]
-stackEn: [Jetson Orin NX Super, JetPack 6.2, TensorRT 10, C++, OpenCV, Hikrobot MVS SDK, Docker]
+stack: [Jetson Orin NX Super, JetPack 6.2.2, TensorRT 10, C++, OpenCV, 海康 MVS SDK, Docker]
+stackEn: [Jetson Orin NX Super, JetPack 6.2.2, TensorRT 10, C++, OpenCV, Hikrobot MVS SDK, Docker]
 order: 1
 verified: true
 metrics:
@@ -52,7 +52,7 @@ links: []
 
 ## 我负责的工作
 
-- **端侧环境**：刷写 JetPack 6.2，配置 CUDA 和 Docker GPU 运行时，从零搭好开发和部署环境。
+- **端侧环境**：刷写 JetPack 6.2.2，配置 CUDA 和 Docker GPU 运行时，从零搭好开发和部署环境。
 - **取流模块**：用海康 MVS SDK 写 C++ 取流，帧数据直接转成 OpenCV `Mat`。工业相机不能用 `cv2.VideoCapture`，只能走厂商 SDK。
 - **模型部署**：YOLOv8-face 导出 ONNX，在目标板上用 `trtexec` 生成 FP16 引擎。引擎和设备绑定，必须在目标板上生成。
 - **预处理与后处理**：实现 letterbox，等比缩放后补灰边；推理后先减 padding、再除缩放比，把框还原到原图，最后夹到图像边界内。
@@ -77,7 +77,7 @@ links: []
 
 ## 技术记录
 
-- 环境：JetPack 6.2，CUDA 与 Docker GPU 运行时；FP16 引擎用 `trtexec` 在目标板上生成。
+- 环境：JetPack 6.2.2，CUDA 与 Docker GPU 运行时；FP16 引擎用 `trtexec` 在目标板上生成。
 - 尺寸：模型输入 640×640，相机原图 1440×1080。
 - 输出张量：`[1, 5, 8400]`，按通道排布，第 i 个候选的置信度在 `output[4 * N + i]`。
 - 容器：torchvision 要锁定和 JetPack 匹配的版本，否则没有 CUDA NMS 算子。

@@ -42,6 +42,9 @@ links:
   - label: Zenodo 归档
     labelEn: Zenodo archive
     href: https://doi.org/10.5281/zenodo.22478276
+  - label: GitHub 复现包
+    labelEn: GitHub reproducibility package
+    href: https://github.com/liuyede447/O2O_identity_audit
 ---
 
 ## 项目背景
@@ -55,11 +58,13 @@ links:
 
 ## 我负责的工作
 
-- **审计**：不修改训练流程，只读地重放分配状态，记录每个目标的分配轨迹。
+- **审计**：冻结 YOLO26s 检查点，只移动一个焦点目标的中心，只读重放原生的 O2M（Top-10）与 O2O（Top-7 → 冲突消解 → Top-1）分配，记录每个目标的分配轨迹，不更新任何权重。
+- **压力定义对照**：比较固定 1 像素和随目标尺寸缩放的等效边长两种挪动方式，四个方向按 1/1024 像素细网格扫描，用按图片聚类的 bootstrap 给置信区间。
 - **验证工具本身**：设计变异测试，人为注入 6 类错误，确认审计工具都能检出。
 
 ## 结果
 
 - 300 张图、7,431 个目标上得到 29,724 条分配轨迹。
 - 注入的 6 类错误全部检出。
-- 代码在 Zenodo 归档，有可引用的 DOI。
+- 代码在 Zenodo 归档，有可引用的 DOI；复现包附 4 个检查点和完整细网格曲线。
+- 研究问题、定性结论和局限写在[研究页](/research#assignment-stability)。

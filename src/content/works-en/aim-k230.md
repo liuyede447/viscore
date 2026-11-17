@@ -32,6 +32,6 @@ The device has to find the target centre reliably under changing light and persp
 
 ## Technical notes
 
-- Capture: 90 fps camera.
+- Capture: sensor configured at 90 fps (a setting in the code, not a measured frame rate).
 - Serial: UART2 at 115200; frame format `0x55` + `"x,y,flag"` + `0x66`.
 - Tuning: 800×480 touchscreen with 10 tuning buttons; parameters are stored on the board in `/data/positions.json`.

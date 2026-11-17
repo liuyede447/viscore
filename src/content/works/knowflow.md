@@ -23,8 +23,8 @@ status: completed
 category: ai-apps
 tier: more
 domains: [software, ai]
-role: 独立开发
-roleEn: Sole developer
+role: 独立设计，AI 辅助实现
+roleEn: Sole designer, implemented with AI assistance
 stack: [Vue 3, TypeScript, ECharts, FastAPI, SQLAlchemy, BGE-M3, FAISS, BM25, NetworkX, DeepSeek API]
 order: 11
 verified: true
