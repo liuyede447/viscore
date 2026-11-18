@@ -127,3 +127,14 @@
     opacity: 0.5;
   }
 }
+
+/* 拖动旋转：指针落在人物身上时（舞台模式的画布不接收事件，类名加在 html 上） */
+html.avatar-grab,
+html.avatar-grab body {
+  cursor: grab;
+}
+html.avatar-grabbing,
+html.avatar-grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
+}

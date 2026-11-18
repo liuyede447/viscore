@@ -7,13 +7,14 @@
  * 3. 形态键 blink / smile / surprised / focus（或 ARKit 的 eyeBlinkLeft、mouthSmileLeft 等）→ 眨眼和表情
  * 4. 动画片段 idle / wave → 待机循环；点击人物时挥手
  *
- * 当前模型（AI 生成）：单网格、无骨骼、无动画、眼睛画在贴图上，只能用 1 号的着色器软绑定。
+ * 当前模型：AI 3D Factory 的 hoodie_boy（8 万面，20 根骨骼含 head，带 Idle 动画）。
+ * 原始导出身高 1.7 m，组件加载时按包围盒缩放到 height。没有眼球、形态键和挥手动画。
  */
 export type AvatarConfig = {
   hi: string
   lo: string
   poster: string
-  /** 模型高度（米），用于扫描线等效果 */
+  /** 显示高度（米）：模型会被缩放到这个高度，机位和扫描线都按它来 */
   height: number
   maxBodyYaw: number
   maxHeadYaw: number
@@ -28,8 +29,9 @@ export type AvatarConfig = {
 }
 
 export const AVATAR: AvatarConfig = {
-  hi: '/models/avatar-hi.glb',
-  lo: '/models/avatar-lo.glb',
+  // /models/* 按 immutable 缓存 30 天（public/_headers），换模型必须换文件名，否则老访客看不到新模型
+  hi: '/models/avatar-hoodie-hi.glb',
+  lo: '/models/avatar-hoodie-lo.glb',
   poster: '/images/avatar-poster.webp',
   height: 1.17,
   maxBodyYaw: (8 * Math.PI) / 180,

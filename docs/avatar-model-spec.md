@@ -4,19 +4,29 @@
 
 ## 现在的模型能做什么
 
-当前的 AI 生成模型是单网格、单材质，没有骨骼，没有动画，眼睛画在贴图上。网站目前对它做了这些：
+当前模型是 AI 3D Factory 处理过的 hoodie_boy：8 万面，20 根骨骼（含 `head`），带一段 `Idle` 动画，原始身高 1.7 m。组件加载时按包围盒把模型缩放到 `src/config/avatar.ts` 里的 `height`（1.17 m），所以机位不用改。网站目前对它做了这些：
 
-- 着色器"软绑定"：在顶点着色器里把脖子以上的顶点单独旋转，头可以跟随鼠标转动、点头、歪头。
-- 整体漂浮、呼吸，身体小幅转向。
+- 转 `head` 骨骼：头跟随鼠标转动、点头、歪头。
+- 播放 `Idle` 待机循环，叠加整体漂浮、呼吸和身体小幅转向。
 - 入场时自下而上的扫描线，点击人物再扫一次，悬停时出现识别框。
 
-眨眼、眼球转动、表情、挥手做不了，需要下面的结构。
+模型里没有眼球、形态键和挥手动画，所以眨眼、眼球转动、表情、点击挥手做不了，需要下面的结构。
+
+替换这个模型时用的命令（面数少，所以不简化桌面档）：
+
+```bash
+npm run model:build -- E:/AI_3D_factory/projects/hoodie_boy/exports/hoodie_boy.glb --hi-ratio 1 --lo-ratio 0.5
+```
+
+`/models/*` 按 immutable 缓存 30 天，换模型时要同时改 `scripts/build-avatar.mjs` 的输出文件名和 `src/config/avatar.ts` 里的路径，否则来过的访客会一直看到旧模型。
+
+加载占位图 `public/images/avatar-poster.webp` 沿用旧图（同一人物、同一姿势）。`scripts/make-poster.mjs` 在改版后的全屏画布上会把整页界面一起截进去，暂时不要用。
 
 ## 导出设置
 
 - 格式：glTF 2.0 Binary（`.glb`），+Y 朝上。
 - 人物站在原点，脚底在 y = 0，正面朝 +Z。
-- 单位：米。当前模型身高约 1.17 m，保持这个量级即可（相机按这个高度取景）。
+- 单位：米。身高不限，组件会按包围盒缩放到 `avatar.ts` 的 `height`（1.17 m）再取景。
 - 勾选：Apply Modifiers、Skinning、Shape Keys、Animation（需要时）。
 - 贴图可以是 4K，网站构建脚本会自动压到 2048 / 1024 并转 WebP。
 
@@ -77,7 +87,7 @@ node scripts/make-poster.mjs
 
 | 档位 | 目标 | 当前模型实测 |
 |---|---|---|
-| 桌面 `avatar-hi.glb` | ≤ 3 MB | 1.8 MB（约 15 万面，2048 贴图） |
-| 移动 `avatar-lo.glb` | ≤ 1 MB | 0.69 MB（约 4.5 万面，1024 贴图） |
+| 桌面 `avatar-hoodie-hi.glb` | ≤ 3 MB | 1.16 MB（8 万面，1024 贴图） |
+| 移动 `avatar-hoodie-lo.glb` | ≤ 1 MB | 0.72 MB（约 4 万面，1024 贴图） |
 
 带骨骼和形态键后体积会增加。如果超出预算，优先降低贴图尺寸，再提高 `scripts/build-avatar.mjs` 里的简化比例。

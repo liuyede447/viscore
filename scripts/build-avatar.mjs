@@ -11,11 +11,17 @@ if (!src || !existsSync(src)) {
   process.exit(1)
 }
 
+// 简化比例相对原始面数。默认值按约 150 万面的原始模型定；面数少的模型用参数调：
+//   npm run model:build -- model.glb --hi-ratio 1 --lo-ratio 0.5
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(name)
+  return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
+}
 const variants = [
   // 桌面：约 15 万面，2048 贴图
-  { out: 'public/models/avatar-hi.glb', ratio: '0.1', error: '0.0005', size: '2048' },
+  { out: 'public/models/avatar-hoodie-hi.glb', ratio: arg('--hi-ratio', '0.1'), error: '0.0005', size: '2048' },
   // 移动 / 低性能：约 4.5 万面，1024 贴图
-  { out: 'public/models/avatar-lo.glb', ratio: '0.03', error: '0.001', size: '1024' },
+  { out: 'public/models/avatar-hoodie-lo.glb', ratio: arg('--lo-ratio', '0.03'), error: '0.001', size: '1024' },
 ]
 
 for (const v of variants) {

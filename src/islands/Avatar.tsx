@@ -94,16 +94,29 @@ const newBrain = (): Brain => ({
 
 type Input = { x: number; y: number; scroll: number; moved: number }
 
+/** 拖动旋转：yaw 为用户转出的角度，rect 为人物在屏幕上的投影区域（每帧更新） */
+type Spin = {
+  yaw: number
+  vel: number
+  dragging: boolean
+  lastX: number
+  lastT: number
+  releasedAt: number
+  rect: [number, number, number, number] | null
+}
+const newSpin = (): Spin => ({ yaw: 0, vel: 0, dragging: false, lastX: 0, lastT: 0, releasedAt: 0, rect: null })
+
 type FigureProps = {
   url: string
   reduced: boolean
   hover: boolean
   pokeRequest: number
   input: React.RefObject<Input>
+  spin: React.RefObject<Spin>
   onBounds: (b: THREE.Box3) => void
 }
 
-function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigureProps) {
+function Figure({ url, reduced, hover, pokeRequest, input, spin, onBounds }: FigureProps) {
   const { scene, animations } = useGLTF(url, false, true)
   const group = useRef<THREE.Group>(null)
   const brain = useRef<Brain>(newBrain())
@@ -127,6 +140,12 @@ function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigurePro
     const root = cloneSkinned(scene)
     root.position.set(0, 0, 0)
     root.updateMatrixWorld(true)
+    // 不同来源的模型身高不一（AI 3D Factory 导出 1.7 m），统一缩放到 AVATAR.height，机位不用跟着改
+    const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3())
+    if (size.y > 0 && Math.abs(size.y - AVATAR.height) > 0.01) {
+      root.scale.setScalar(AVATAR.height / size.y)
+      root.updateMatrixWorld(true)
+    }
     const r = detectRig(root, animations)
     const softRig = !r.head
     root.traverse((o) => {
@@ -221,9 +240,27 @@ function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigurePro
     const idleFor = now - b.lastInput
     if (!reduced && b.mood === 'idle' && idleFor > 18) b.mood = 'drowsy'
 
+    // ---- 拖动旋转：松手后惯性衰减，静止 4 秒后转回最近的正面 ----
+    const sp = spin.current
+    if (sp && !sp.dragging) {
+      if (Math.abs(sp.vel) > 0.01 && !reduced) {
+        sp.yaw += sp.vel * dt
+        sp.vel *= Math.exp(-3.2 * dt)
+      } else {
+        sp.vel = 0
+        if (now - sp.releasedAt > 4) {
+          const front = Math.round(sp.yaw / (Math.PI * 2)) * Math.PI * 2
+          sp.yaw = damp(sp.yaw, front, reduced ? 60 : 1.6, dt)
+        }
+      }
+    }
+    const spinYaw = sp?.yaw ?? 0
+    // 转到侧面、背面时，头不再追鼠标
+    const facing = Math.max(0, Math.cos(spinYaw))
+
     // ---- 视线目标 ----
-    let gx = inp.x
-    let gy = inp.y
+    let gx = inp.x * facing
+    let gy = inp.y * facing
     if (idleFor > 5 && b.mood !== 'drowsy') {
       if (now > b.saccade.until) {
         b.saccade = { x: (Math.random() - 0.5) * 1.2, y: (Math.random() - 0.5) * 0.5, until: now + 1.2 + Math.random() * 2 }
@@ -255,7 +292,7 @@ function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigurePro
       if (b.nod >= 1) b.nod = -1
     }
 
-    g.rotation.y = AVATAR.baseYaw + b.bodyYaw
+    g.rotation.y = AVATAR.baseYaw + b.bodyYaw + spinYaw
     if (!reduced) {
       g.position.y = Math.sin(t * 1.05) * 0.01
       const breathe = 1 + Math.sin(t * 1.7) * 0.003
@@ -334,6 +371,34 @@ function Figure({ url, reduced, hover, pokeRequest, input, onBounds }: FigurePro
 
 /* 识别框：hover 时出现，像视觉系统框住了一个人 */
 /* 舞台模式下常显：停在首屏机位时出现，滚动运镜后淡出，并带一个类别标签 */
+/** 每帧把人物包围盒投影到屏幕，供拖动旋转判断指针是否落在人物身上 */
+function SpinTarget({ box, spin }: { box: THREE.Box3 | null; spin: React.RefObject<Spin> }) {
+  const { camera, gl } = useThree()
+  const v = useMemo(() => new THREE.Vector3(), [])
+  useFrame(() => {
+    const sp = spin.current
+    if (!box || !sp) return
+    const r = gl.domElement.getBoundingClientRect()
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera)
+      const sx = r.left + ((v.x + 1) / 2) * r.width
+      const sy = r.top + ((1 - v.y) / 2) * r.height
+      x0 = Math.min(x0, sx)
+      x1 = Math.max(x1, sx)
+      y0 = Math.min(y0, sy)
+      y1 = Math.max(y1, sy)
+    }
+    // 包围盒含张开的手臂，左右各收 15%，免得在人物旁边的空白处也能拖
+    const pad = (x1 - x0) * 0.15
+    sp.rect = [x0 + pad, y0, x1 - pad, y1]
+  })
+  return null
+}
+
 function DetectionBox({ box, visible, stage }: { box: THREE.Box3 | null; visible: boolean; stage?: React.RefObject<StageState> }) {
   const ref = useRef<THREE.Group>(null)
   const tag = useRef<HTMLDivElement>(null)
@@ -616,6 +681,7 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
   const [poke, setPoke] = useState(0)
   const [box, setBox] = useState<THREE.Box3 | null>(null)
   const input = useRef<Input>({ x: 0, y: 0, scroll: 0, moved: 0 })
+  const spin = useRef<Spin>(newSpin())
   const host = useRef<HTMLDivElement>(null)
   const stage = useRef<StageState>({ from: 'hero', to: 'hero', t: 0, px: 0, py: 0 })
   const isStage = variant === 'stage'
@@ -625,6 +691,120 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
   const onError = useCallback(() => setFailed(true), [])
 
   useEffect(() => setTier(detectTier()), [])
+
+  // 拖动旋转。舞台模式的画布在内容背后、不接收事件，所以在 window 上监听，
+  // 再用人物的屏幕投影区域判断是否按在人物身上；按在链接、按钮上时不拦截
+  useEffect(() => {
+    const SPEED = 0.012 // 每像素转多少弧度
+    const sp = spin.current
+    let downX = 0
+    let downY = 0
+    let moved = 0
+    let touching = false
+    let touchAxis: 'x' | 'y' | null = null
+    const onFigure = (x: number, y: number, target: EventTarget | null) => {
+      // 舞台模式下往下滚后人物在正文背后，只在首屏允许拖，免得抢走选中文字
+      if (isStage && scrollY > innerHeight * 0.5) return false
+      const r = sp.rect
+      if (!r || x < r[0] || x > r[2] || y < r[1] || y > r[3]) return false
+      const el = target as HTMLElement | null
+      return !el?.closest?.('a, button, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable="true"]')
+    }
+    const start = (x: number, y: number) => {
+      sp.dragging = true
+      sp.vel = 0
+      sp.lastX = x
+      sp.lastT = performance.now()
+      downX = x
+      downY = y
+      moved = 0
+    }
+    const drag = (x: number) => {
+      const now = performance.now()
+      const dx = x - sp.lastX
+      sp.yaw += dx * SPEED
+      const dt = Math.max(1, now - sp.lastT) / 1000
+      sp.vel = sp.vel * 0.6 + ((dx * SPEED) / dt) * 0.4
+      sp.lastX = x
+      sp.lastT = now
+      moved = Math.max(moved, Math.abs(x - downX))
+    }
+    const end = () => {
+      if (!sp.dragging) return
+      sp.dragging = false
+      sp.releasedAt = performance.now() / 1000
+      // 停顿后才松手就不给惯性
+      if (performance.now() - sp.lastT > 80) sp.vel = 0
+      sp.vel = Math.max(-12, Math.min(12, sp.vel))
+      document.documentElement.classList.remove('avatar-grabbing')
+    }
+    // 鼠标、触控笔
+    const onDown = (ev: PointerEvent) => {
+      if (ev.pointerType === 'touch' || ev.button !== 0) return
+      if (!onFigure(ev.clientX, ev.clientY, ev.target)) return
+      start(ev.clientX, ev.clientY)
+      document.documentElement.classList.add('avatar-grabbing')
+      ev.preventDefault() // 不选中文字
+    }
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerType === 'touch') return
+      if (sp.dragging) return drag(ev.clientX)
+      document.documentElement.classList.toggle('avatar-grab', onFigure(ev.clientX, ev.clientY, ev.target))
+    }
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerType === 'touch' || !sp.dragging) return
+      const click = moved < 5 && Math.abs(ev.clientY - downY) < 5
+      end()
+      if (click) setPoke((n) => n + 1) // 轻点人物：触发扫描
+    }
+    // 触屏：横向滑动转人物，竖向滑动照常滚动页面
+    const onTouchStart = (ev: TouchEvent) => {
+      const t = ev.touches[0]
+      touching = ev.touches.length === 1 && onFigure(t.clientX, t.clientY, ev.target)
+      if (!touching) return
+      touchAxis = null
+      downX = t.clientX
+      downY = t.clientY
+    }
+    const onTouchMove = (ev: TouchEvent) => {
+      const t = ev.touches[0]
+      if (!t || !touching) return
+      if (touchAxis === null) {
+        const dx = Math.abs(t.clientX - downX)
+        const dy = Math.abs(t.clientY - downY)
+        if (dx < 8 && dy < 8) return
+        touchAxis = dx > dy ? 'x' : 'y'
+        if (touchAxis === 'x') start(downX, downY)
+      }
+      if (touchAxis === 'x' && sp.dragging) drag(t.clientX)
+    }
+    const onTouchEnd = () => {
+      touching = false
+      touchAxis = null
+      end()
+    }
+    addEventListener('pointerdown', onDown)
+    addEventListener('pointermove', onMove, { passive: true })
+    addEventListener('pointerup', onUp)
+    addEventListener('pointercancel', end)
+    addEventListener('blur', end)
+    addEventListener('touchstart', onTouchStart, { passive: true })
+    addEventListener('touchmove', onTouchMove, { passive: true })
+    addEventListener('touchend', onTouchEnd)
+    addEventListener('touchcancel', onTouchEnd)
+    return () => {
+      removeEventListener('pointerdown', onDown)
+      removeEventListener('pointermove', onMove)
+      removeEventListener('pointerup', onUp)
+      removeEventListener('pointercancel', end)
+      removeEventListener('blur', end)
+      removeEventListener('touchstart', onTouchStart)
+      removeEventListener('touchmove', onTouchMove)
+      removeEventListener('touchend', onTouchEnd)
+      removeEventListener('touchcancel', onTouchEnd)
+      document.documentElement.classList.remove('avatar-grab', 'avatar-grabbing')
+    }
+  }, [isStage])
 
   // 指针 / 键盘焦点 / 滚动 → 视线输入
   useEffect(() => {
@@ -712,14 +892,14 @@ export default function Avatar({ variant = 'hero', label = '刘烨德的卡通 3
             frameloop={reduced && !isStage ? 'demand' : 'always'}
             gl={{ antialias: tier === 'hi', alpha: true, powerPreference: 'high-performance' }}
             camera={{ fov: 30, near: 0.05, far: 30 }}
-            onPointerDown={() => setPoke((n) => n + 1)}
             aria-label={label}
             role="img"
           >
             {isStage ? <StageRig stage={stage} reduced={reduced} /> : <CameraRig variant={variant} />}
             <Lights hover={hover} />
             <Suspense fallback={null}>
-              <Figure url={tier === 'hi' ? AVATAR.hi : AVATAR.lo} reduced={reduced} hover={hover} pokeRequest={poke} input={input} onBounds={setBox} />
+              <Figure url={tier === 'hi' ? AVATAR.hi : AVATAR.lo} reduced={reduced} hover={hover} pokeRequest={poke} input={input} spin={spin} onBounds={setBox} />
+              <SpinTarget box={box} spin={spin} />
               {variant === 'hero' && <DetectionBox box={box} visible={hover && ready} />}
               {isStage && <DetectionBox box={box} visible={ready} stage={stage} />}
               {isStage && <HoloNodes reduced={reduced} lite={tier !== 'hi'} />}
